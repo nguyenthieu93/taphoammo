@@ -1,0 +1,3 @@
+.form-selectgroup-input:checked+.form-selectgroup-label {
+    z-index: 0;
+}

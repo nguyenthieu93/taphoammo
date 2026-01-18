@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'dashboard' => 'Overview',
+    'my-shop' => 'My Shop',
+    'create-shop' => 'Create shop',
+    'wallet' => 'Wallet',
+    'transactions' => 'Transactions',
+    'sms' => 'Rent SIM',
+    'orders' => 'Orders',
+    'gaming' => 'Gaming accounts',
+    'software' => 'AI & Software',
+    'streaming' => 'Entertainment accounts',
+    'social' => 'Social media accounts',
+    'buy-card' => 'Buy prepaid card',
+    'seller-card' => 'Exchange prepaid card',
+    'email' => 'Email accounts',
+    'contact' => 'Contact',
+    'logout' => 'Logout',
+    'notification' => 'Notification',
+    'notification_system' => 'Messages',
+    'profile' => 'Account',
+    'deposit' => 'Deposit',
+    'banks' => 'Banks',
+];

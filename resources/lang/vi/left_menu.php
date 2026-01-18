@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'dashboard' => 'Tổng quan',
+    'my-shop' => 'Shop của tôi',
+    'create-shop' => 'Tạo gian hàng',
+    'wallet' => 'Ví tiền',
+    'transactions' => 'Giao dịch',
+    'sms' => 'Thuê sim',
+    'orders' => 'Đơn hàng',
+    'gaming' => 'Tài khoản game',
+    'software' => 'AI & Phần mềm',
+    'streaming' => 'Tài khoản giải trí',
+    'social' => 'Tài khoản MXH',
+    'buy-card' => 'Mua thẻ cào',
+    'seller-card' => 'Đổi thẻ cào',
+    'email' => 'Tài khoản Email',
+    'contact' => 'Liên hệ',
+    'logout' => 'Đăng xuất',
+    'notification' => 'Thông báo',
+    'notification_system' => 'Tin nhắn',
+    'profile' => 'Tài khoản',
+    'deposit' => 'Nạp tiền',
+    'banks' => 'Ngân hàng',
+];

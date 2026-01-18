@@ -1,0 +1,161 @@
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+
+class ProductSeeder extends Seeder
+{
+    /**
+     * Run the database seeds.
+     */
+    public function run(): void
+    {
+        $products = [
+            [
+                'user_id' => 1,
+                'shop_id' => 1,
+                'name' => 'Tài khoản TikTok 10k Follow - Tích xanh',
+                'category_id' => 1,
+                'category_name' => 'Tài khoản TikTok',
+                'delivery_type' => 'auto',
+                'price' => 150000,
+                'stock' => 50,
+                'sold' => 12,
+                'warranty' => 30,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
+            [
+                'user_id' => 1,
+                'shop_id' => 1,
+                'name' => 'Tài khoản TikTok 50k Follow - Livestream được',
+                'category_id' => 1,
+                'category_name' => 'Tài khoản TikTok',
+                'delivery_type' => 'auto',
+                'price' => 350000,
+                'stock' => 30,
+                'sold' => 8,
+                'warranty' => 60,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
+            [
+                'user_id' => 1,
+                'shop_id' => 1,
+                'name' => 'Tài khoản TikTok 100k Follow - Kiếm tiền',
+                'category_id' => 1,
+                'category_name' => 'Tài khoản TikTok',
+                'delivery_type' => 'auto',
+                'price' => 650000,
+                'stock' => 15,
+                'sold' => 25,
+                'warranty' => 90,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
+            [
+                'user_id' => 1,
+                'shop_id' => 1,
+                'name' => 'Tài khoản TikTok VIP - 500k Follow verified',
+                'category_id' => 1,
+                'category_name' => 'Tài khoản TikTok',
+                'delivery_type' => 'auto',
+                'price' => 2500000,
+                'stock' => 5,
+                'sold' => 3,
+                'warranty' => 180,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
+            [
+                'user_id' => 1,
+                'shop_id' => 1,
+                'name' => 'Tài khoản Facebook cá nhân - Bảo hành đổi',
+                'category_id' => 1,
+                'category_name' => 'Tài khoản Facebook',
+                'delivery_type' => 'auto',
+                'price' => 80000,
+                'stock' => 100,
+                'sold' => 45,
+                'warranty' => 14,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
+            [
+                'user_id' => 1,
+                'shop_id' => 1,
+                'name' => 'Tài khoản Facebook 5000 bạn bè - Via',
+                'category_id' => 1,
+                'category_name' => 'Tài khoản Facebook',
+                'delivery_type' => 'auto',
+                'price' => 250000,
+                'stock' => 60,
+                'sold' => 28,
+                'warranty' => 30,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
+            [
+                'user_id' => 1,
+                'shop_id' => 1,
+                'name' => 'Tài khoản Facebook clone - Nuôi nick',
+                'category_id' => 1,
+                'category_name' => 'Tài khoản Facebook',
+                'delivery_type' => 'auto',
+                'price' => 15000,
+                'stock' => 200,
+                'sold' => 150,
+                'warranty' => 7,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
+            [
+                'user_id' => 1,
+                'shop_id' => 1,
+                'name' => 'Tài khoản Facebook BM - Chạy quảng cáo',
+                'category_id' => 1,
+                'category_name' => 'Tài khoản Facebook',
+                'delivery_type' => 'auto',
+                'price' => 450000,
+                'stock' => 35,
+                'sold' => 18,
+                'warranty' => 60,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
+            [
+                'user_id' => 1,
+                'shop_id' => 1,
+                'name' => 'Tài khoản TikTok mới tạo - Reg tay',
+                'category_id' => 1,
+                'category_name' => 'Tài khoản TikTok',
+                'delivery_type' => 'auto',
+                'price' => 25000,
+                'stock' => 150,
+                'sold' => 95,
+                'warranty' => 15,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
+            [
+                'user_id' => 1,
+                'shop_id' => 1,
+                'name' => 'Tài khoản Facebook Page verified - Tích xanh',
+                'category_id' => 1,
+                'category_name' => 'Tài khoản Facebook',
+                'delivery_type' => 'auto',
+                'price' => 3500000,
+                'stock' => 3,
+                'sold' => 1,
+                'warranty' => 365,
+                'created_at' => Carbon::now(),
+                'updated_at' => Carbon::now(),
+            ],
+        ];
+
+        DB::table('products')->insert($products);
+    }
+}
