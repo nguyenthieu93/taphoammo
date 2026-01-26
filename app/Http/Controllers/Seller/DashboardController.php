@@ -10,6 +10,8 @@ use App\Models\Shop;
 use App\Models\Product;
 use App\Models\Bank;
 use App\Models\Order;
+use App\Models\Review;
+use App\Models\Ticket;
 use App\Models\WalletSeller;
 use Illuminate\Http\Request;
 
@@ -19,6 +21,7 @@ class DashboardController extends Controller
     {   
         $user = User::currentUser();
         $shop = $user->shop;
+        
         // Kiểm tra có shop chưa
         if (!$shop) {
             return redirect()->route('user.create-shop.index')->with('error', 'Bạn chưa có shop!');
@@ -33,22 +36,92 @@ class DashboardController extends Controller
         if ($shop->status == Shop::STATUS_BANNED) {
             return view('seller.banned', compact('shop'));
         }
+        
         $products = $user->products;
-        $order_today = Order::whereIn('status', [OrderStatusEnum::PROCESSING, OrderStatusEnum::COMPLETED])->whereDate('created_at', today())->count();
-        $order_yesterday = Order::whereIn('status', [OrderStatusEnum::PROCESSING, OrderStatusEnum::COMPLETED])->whereDate('created_at', today()->subDay())->count();
+        
+        // ===== Đơn hàng hôm nay =====
+        $order_today = Order::where('seller_id', $user->id)
+            ->whereIn('status', [OrderStatusEnum::PROCESSING, OrderStatusEnum::COMPLETED])
+            ->whereDate('created_at', today())
+            ->count();
+            
+        $order_yesterday = Order::where('seller_id', $user->id)
+            ->whereIn('status', [OrderStatusEnum::PROCESSING, OrderStatusEnum::COMPLETED])
+            ->whereDate('created_at', today()->subDay())
+            ->count();
+            
         $percent_order = $order_yesterday == 0 ? 100 : ($order_today * 100) / $order_yesterday - 100;
         $percent_order = round($percent_order, 2);
 
-        $total_amount_today = Order::whereIn('status', [OrderStatusEnum::PROCESSING, OrderStatusEnum::COMPLETED])->whereDate('created_at', today())->sum('amount');
-        $total_amount_yesterday= Order::whereIn('status', [OrderStatusEnum::PROCESSING, OrderStatusEnum::COMPLETED])->whereDate('created_at', today()->subDay())->sum('amount');
+        // ===== Doanh số hôm nay =====
+        $total_amount_today = Order::where('seller_id', $user->id)
+            ->whereIn('status', [OrderStatusEnum::PROCESSING, OrderStatusEnum::COMPLETED])
+            ->whereDate('created_at', today())
+            ->sum('amount');
+            
+        $total_amount_yesterday = Order::where('seller_id', $user->id)
+            ->whereIn('status', [OrderStatusEnum::PROCESSING, OrderStatusEnum::COMPLETED])
+            ->whereDate('created_at', today()->subDay())
+            ->sum('amount');
+            
         $percent_sale = $total_amount_yesterday == 0 ? 100 : ($total_amount_today * 100) / $total_amount_yesterday - 100;
         $percent_sale = round($percent_sale, 2);
 
-        $amount_holding = Order::where('status', OrderStatusEnum::PROCESSING)->sum('amount');
+        // ===== Số tiền đang giữ =====
+        $amount_holding = Order::where('seller_id', $user->id)
+            ->where('status', OrderStatusEnum::PROCESSING)
+            ->sum('amount');
 
-        return view('seller.dashboard', compact('order_today', 'order_yesterday', 'percent_order', 'total_amount_today', 'total_amount_yesterday', 'percent_sale', 'amount_holding'));
+        // ===== Đánh giá mới nhất (5 đánh giá) =====
+        $latest_reviews = Review::where('shop_id', $shop->id)
+            ->with(['reviewer', 'product'])
+            ->latest()
+            ->take(5)
+            ->get();
 
+        // ===== Tickets mới nhất (5 tickets) =====
+        $latest_tickets = Ticket::whereHas('order', function($query) use ($user) {
+                $query->where('seller_id', $user->id);
+            })
+            ->with(['user', 'order'])
+            ->latest()
+            ->take(5)
+            ->get();
 
+        // ===== Giao dịch mới (10 đơn hàng gần nhất) =====
+        $latest_orders = Order::where('seller_id', $user->id)
+            ->with(['user', 'product'])
+            ->latest()
+            ->take(10)
+            ->get();
+
+        // ===== Thống kê tổng quan =====
+        $total_products = $products->count();
+        $total_orders = Order::where('seller_id', $user->id)->count();
+        $total_revenue = Order::where('seller_id', $user->id)
+            ->whereIn('status', [OrderStatusEnum::COMPLETED])
+            ->sum('amount');
+        
+        $pending_orders = Order::where('seller_id', $user->id)
+            ->where('status', OrderStatusEnum::PENDING)
+            ->count();
+
+        return view('seller.dashboard', compact(
+            'order_today', 
+            'order_yesterday', 
+            'percent_order', 
+            'total_amount_today', 
+            'total_amount_yesterday', 
+            'percent_sale', 
+            'amount_holding',
+            'latest_reviews',
+            'latest_tickets',
+            'latest_orders',
+            'total_products',
+            'total_orders',
+            'total_revenue',
+            'pending_orders'
+        ));
     }
     public function profile()
     {

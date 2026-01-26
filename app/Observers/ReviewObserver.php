@@ -4,26 +4,49 @@ namespace App\Observers;
 
 use App\Models\Review;
 use App\Models\Shop;
+use App\Models\Product;
 
 class ReviewObserver
 {
+    /**
+     * Handle the Review "created" event.
+     */
     public function created(Review $review)
     {
         $this->updateShopRating($review->shop_id);
+        $this->updateProductRating($review);
     }
 
+    /**
+     * Handle the Review "updated" event.
+     */
     public function updated(Review $review)
     {
         $this->updateShopRating($review->shop_id);
+        $this->updateProductRating($review);
+        
+        // Nếu đổi shop (trường hợp hiếm)
+        if ($review->isDirty('shop_id')) {
+            $this->updateShopRating($review->getOriginal('shop_id'));
+        }
     }
 
+    /**
+     * Handle the Review "deleted" event.
+     */
     public function deleted(Review $review)
     {
         $this->updateShopRating($review->shop_id);
+        $this->updateProductRating($review);
     }
 
+    /**
+     * Update shop rating statistics
+     */
     private function updateShopRating($shopId)
     {
+        if (!$shopId) return;
+        
         $stats = Review::where('shop_id', $shopId)
             ->selectRaw('
                 AVG(rating) as avg_rating,
@@ -40,12 +63,37 @@ class ReviewObserver
             'rating_avg' => round($stats->avg_rating ?? 0, 2),
             'rating_count' => $stats->total_count ?? 0,
             'rating_breakdown' => [
-                '5' => $stats->rating_5 ?? 0,
-                '4' => $stats->rating_4 ?? 0,
-                '3' => $stats->rating_3 ?? 0,
-                '2' => $stats->rating_2 ?? 0,
-                '1' => $stats->rating_1 ?? 0,
+                '5' => (int)($stats->rating_5 ?? 0),
+                '4' => (int)($stats->rating_4 ?? 0),
+                '3' => (int)($stats->rating_3 ?? 0),
+                '2' => (int)($stats->rating_2 ?? 0),
+                '1' => (int)($stats->rating_1 ?? 0),
             ],
+        ]);
+    }
+
+    /**
+     * Update product rating statistics
+     */
+    private function updateProductRating(Review $review)
+    {
+        // Lấy product từ order
+        $product = $review->order?->product;
+        
+        if (!$product) return;
+        
+        $stats = Review::whereHas('order', function($q) use ($product) {
+                $q->where('product_id', $product->id);
+            })
+            ->selectRaw('
+                AVG(rating) as avg_rating,
+                COUNT(*) as total_count
+            ')
+            ->first();
+
+        $product->update([
+            'reviews_count' => $stats->total_count ?? 0,
+            'reviews_avg_rating' => round($stats->avg_rating ?? 0, 2),
         ]);
     }
 }

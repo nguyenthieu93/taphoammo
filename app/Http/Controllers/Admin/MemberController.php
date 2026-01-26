@@ -107,7 +107,7 @@ class MemberController extends Controller
             $wallet->total_deposit += $amount;
             $wallet->save();
             $transaction_hash = Str::uuid();
-            $transaction_type = $amount < 0 ? TransactionTypeEnum::ADMIN_SUB_BALANCE : TransactionTypeEnum::ADMIN_ADD_BALANCE;
+            $transaction_type = $amount < 0 ? TransactionTypeEnum::ADJUSTMENT_SUB : TransactionTypeEnum::ADJUSTMENT_ADD;
             $transaction = Transaction::create([
                 'user_id' => $id,
                 'transaction_hash' => $transaction_hash,

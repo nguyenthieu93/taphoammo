@@ -15,6 +15,7 @@ return [
     'buy-card' => 'Mua thẻ cào',
     'seller-card' => 'Đổi thẻ cào',
     'email' => 'Tài khoản Email',
+    'ticket' => 'Yêu cầu hỗ trợ',
     'contact' => 'Liên hệ',
     'logout' => 'Đăng xuất',
     'notification' => 'Thông báo',

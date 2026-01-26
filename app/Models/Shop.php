@@ -83,7 +83,7 @@ class Shop extends Model
         }
         // Buyer/Guest/Seller khác: Xem shop public page
         else {
-            $url = route('user.shop.show', ['slug' => $this->slug]);
+            $url = route('user.detail-shop', ['slug' => $this->slug]);
         }
         
         return "<a href='{$url}'>{$this->name}</a>";

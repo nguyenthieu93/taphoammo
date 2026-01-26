@@ -53,11 +53,13 @@ class DashboardController extends Controller
             ->take(2)
             ->get();
         
+        // ✅ BỎ withAvg và withCount cho Product
         $newProducts = Product::where('stock', '>', 0)
             ->orderBy('created_at', 'desc')
             ->take(8)
             ->get();
-        
+
+        // ✅ GIỮ NGUYÊN cho Shop (vì Shop vẫn dùng real-time)
         $topSellers = Shop::where('status', Shop::STATUS_ACTIVE)
             ->withCount(['products as total_sold' => function($q) {
                 $q->selectRaw('SUM(sold)');
@@ -67,35 +69,35 @@ class DashboardController extends Controller
             ->orderBy('total_sold', 'desc')
             ->take(6)
             ->get();
-        
+
         $featuredCategories = Category::whereHas('products')
             ->withCount('products')
             ->orderBy('products_count', 'desc')
             ->take(4)
             ->get();
-        
-        // Load 4 sản phẩm cho mỗi category
+
+        // ✅ BỎ withAvg và withCount cho Product trong category
         foreach ($featuredCategories as $category) {
             $category->load(['products' => function($q) {
                 $q->where('stock', '>', 0)
-                  ->orderBy('created_at', 'desc')
-                  ->take(4);
+                ->orderBy('created_at', 'desc')
+                ->take(4);
             }]);
         }
 
-        return view('user.dashboard', compact(
-            'wallet',
-            'balance',
-            'total_order',
-            'total_deposit',
-            'transactions',
-            'is_completed_tour',
-            'isset_country',
-            'banners',
-            'thumbBanners',
-            'newProducts',
-            'topSellers',
-            'featuredCategories'
-        ));
+    return view('user.dashboard', compact(
+        'wallet',
+        'balance',
+        'total_order',
+        'total_deposit',
+        'transactions',
+        'is_completed_tour',
+        'isset_country',
+        'banners',
+        'thumbBanners',
+        'newProducts',
+        'topSellers',
+        'featuredCategories'
+    ));
     }
 }

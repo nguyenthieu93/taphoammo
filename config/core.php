@@ -2,6 +2,7 @@
 
 return [
     'min_wallet' => '200000',
+    'fee' => '5',
 
     'google' => [
         'client_id' => '989885209571-4nst874d5bc63hbqj4b69bgq7gg98s5b.apps.googleusercontent.com',
@@ -22,4 +23,19 @@ return [
         'token' => '7914412508:AAGXdNCISksn_sTaljRCVXMf4OHakWvUNhY',
         'username' => 'nvt_smsotp_bot'
     ],
+
+    'categories' => [
+        'general_question' => 'Câu hỏi chung',
+        'technical_issue' => 'Vấn đề kỹ thuật',
+        'payment' => 'Thanh toán',
+        'product_service' => 'Sản phẩm dịch vụ',
+        'complaint' => 'Khiếu nại',
+    ],
+
+    'statuses' => [
+        'pending' => 'Chờ trả lời',
+        'completed' => 'Đã trả lời',
+        'cancel' => 'Đã đóng',
+    ],
+
 ];

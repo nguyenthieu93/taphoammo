@@ -61,6 +61,15 @@ Route::domain(config('custom.admin_domain'))->name('admin.')->group(function () 
         Route::prefix('shop')->name('shop.')->group(function () {
             Route::get('/', [Admin\ShopController::class, 'index'])->name('index');
         });
+        Route::prefix('tickets')->name('tickets.')->group(function() {
+            Route::get('/tickets', [Admin\TicketController::class, 'index'])->name('index');
+            Route::get('/tickets/{ticket}', [Admin\TicketController::class, 'show'])->name('show');
+            Route::post('/tickets/{ticket}/reply', [Admin\TicketController::class, 'reply'])->name('reply');
+            Route::post('/tickets/{ticket}/close', [Admin\TicketController::class, 'close'])->name('close');
+            Route::post('/tickets/{ticket}/reopen', [Admin\TicketController::class, 'reopen'])->name('reopen');
+            Route::post('/tickets/{ticket}/update-status', [Admin\TicketController::class, 'updateStatus'])->name('update-status');
+            Route::post('/tickets/{ticket}/resolve-escalation', [Admin\TicketController::class, 'resolveEscalation'])->name('resolve-escalation');
+        });
     });
 
     Route::prefix('/account')->group(function () {
@@ -78,9 +87,15 @@ Route::domain(config('custom.admin_domain'))->name('admin.')->group(function () 
 Route::group(['as' => 'user.'], function () {
     Route::get('lang/{lang}', [User\CommonController::class, 'changeLanguage'])->name('change-lang')->where('lang', 'vi|en');
     Route::get('/coming-soon', [User\CommonController::class, 'coming'])->name('coming-soon');
-    Route::get('/privacy-policy', [User\CommonController::class, 'privacy'])->name('privacy-policy');
-    Route::get('/term', [User\CommonController::class, 'term'])->name('term');
+    Route::get('/privacy-policy', [User\CommonController::class, 'privacy'])->name('privacy');
+    Route::get('/terms-of-service', [User\CommonController::class, 'term'])->name('term');
     Route::get('/contact', [User\CommonController::class, 'contact'])->name('contact');
+    Route::get('/ticket', [User\TicketController::class, 'index'])->name('ticket');
+    Route::post('/ticket', [User\TicketController::class, 'store'])->name('ticket.store');
+    Route::post('/{ticket}/escalate', [User\TicketController::class, 'escalate'])->name('ticket.escalate');
+    Route::get('/ticket/{ticket}', [User\TicketController::class, 'show'])->name('ticket.show');
+    Route::post('/ticket/{ticket}/reply', [User\TicketController::class, 'reply'])->name('ticket.reply');
+    Route::patch('/ticket/{ticket}/cancel', [User\TicketController::class, 'cancel'])->name('ticket.cancel');
 
     Route::group(['middleware' => ['set-locale', 'two-factor-auth']], function () {
         Route::get('/shop/{slug}', [User\ProductController::class, 'detailShop'])->name('detail-shop');
@@ -139,6 +154,12 @@ Route::group(['as' => 'user.'], function () {
             Route::get('/{id}/stop', [User\ShopController::class, 'stop'])->name('stop')->middleware('user');
         });
         Route::prefix('seller')->name('seller.')->group(function () {
+                            // Tickets
+            Route::prefix('tickets')->name('tickets.')->group(function () {
+                Route::get('/', [Seller\TicketController::class, 'index'])->name('index');
+                Route::get('/{ticket}', [Seller\TicketController::class, 'show'])->name('show');
+                Route::post('/{ticket}/reply', [Seller\TicketController::class, 'reply'])->name('reply');
+            });
             Route::get('/dashboard', [Seller\DashboardController::class, 'dashboard'])->name('dashboard')->middleware('user');
             Route::get('/change-status', [Seller\DashboardController::class, 'changeStatus'])->name('change-status')->middleware('user');
             Route::get('/profile', [Seller\DashboardController::class, 'profile'])->name('profile')->middleware('user');
@@ -149,12 +170,15 @@ Route::group(['as' => 'user.'], function () {
             Route::post('/verify-pin', [Seller\WalletController::class, 'verifyPin'])->name('verify-pin');
             Route::post('/withdraw', [Seller\WalletController::class, 'withdraw'])->name('withdraw')->middleware('user');
             Route::get('/orders', [Seller\OrderController::class, 'index'])->name('order')->middleware('user');
-            Route::get('/products', [Seller\ProductController::class, 'product'])->name('product')->middleware('user');
+            Route::get('/products', [Seller\ProductController::class, 'index'])->name('product')->middleware('user');
             Route::get('/add-product', [Seller\ProductController::class, 'create'])->name('add-product')->middleware('user');
             Route::post('/add-product', [Seller\ProductController::class, 'store'])->name('store-product');
-            Route::get('/{id}/edit-product', [Seller\ProductController::class, 'edit'])->name('edit')->middleware('user');
-            Route::post('/{id}/edit-product', [Seller\ProductController::class, 'update'])->name('updateProduct');
-            Route::get('/{id}/delete', [Seller\ProductController::class, 'destroy'])->name('destroy')->middleware('user');
+            Route::get('/{id}/order', [Seller\OrderController::class, 'show'])->name('order.show')->middleware('user');
+            Route::get('/{id}/edit-product', [Seller\ProductController::class, 'edit'])->name('edit-product')->middleware('user');
+            Route::put('/{id}/edit-product', [Seller\ProductController::class, 'update'])->name('update-product');
+            Route::post('/{id}/delete', [Seller\ProductController::class, 'destroy'])->name('destroy-product')->middleware('user');
+            Route::post('/product/{id}/quick-update', [Seller\ProductController::class, 'quickUpdate'])->name('quick-update-product')->middleware('user');
+            Route::post('/product/{id}/add-items', [Seller\ProductController::class, 'addItems'])->name('product.add-items');
         });
     });
 

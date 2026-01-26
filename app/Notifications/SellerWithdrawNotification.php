@@ -10,7 +10,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Notification;
 
-class SellerBalanceUpdatedNotification extends Notification implements ShouldBroadcast, ShouldQueue
+class SellerWithdrawNotification extends Notification implements ShouldBroadcast, ShouldQueue
 {
     use Queueable;
 

@@ -13,6 +13,51 @@
             </a>
         </h3>
         
+        {{-- ✅ Thêm phần đánh giá --}}
+        <div class="mb-2">
+            @if(isset($product->reviews_count) && $product->reviews_count > 0)
+                <div class="d-flex align-items-center gap-1">
+                    {{-- Sao vàng --}}
+                    <div class="text-warning d-inline-flex" style="gap: 1px;">
+                        @php
+                            $rating = $product->reviews_avg_rating ?? 0;
+                        @endphp
+                        @for ($i = 1; $i <= 5; $i++)
+                            @if ($i <= floor($rating))
+                                {{-- Sao đầy --}}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="icon">
+                                    <path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>
+                                </svg>
+                            @elseif ($i - 0.5 <= $rating)
+                                {{-- Sao nửa --}}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="icon">
+                                    <path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253v12.844z"/>
+                                </svg>
+                            @else
+                                {{-- Sao rỗng --}}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" class="icon text-muted">
+                                    <path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>
+                                </svg>
+                            @endif
+                        @endfor
+                    </div>
+                    
+                    {{-- Số sao và số lượng đánh giá --}}
+                    <small class="text-muted">
+                        {{ number_format($rating, 1) }} 
+                        ({{ number_format($product->reviews_count) }})
+                    </small>
+                </div>
+            @else
+                <small class="text-muted">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" class="icon text-muted">
+                        <path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>
+                    </svg>
+                    Chưa có đánh giá
+                </small>
+            @endif
+        </div>
+        
         <div class="d-flex justify-content-between align-items-center mt-3">
             <div>
                 <span class="h3 mb-0 text-primary">{{ number_format($product->price, 0, ',', '.') }}đ</span>
@@ -60,6 +105,13 @@
             <form action="{{ route('user.orders.create') }}" method="POST">
                 @csrf
                 <input type="hidden" name="product_id" value="{{ $product->id }}">
+                <input type="hidden" name="user_id" value="{{ auth()->check() ? auth()->id() : null }}">
+                <input type="hidden" name="seller_id" value="{{ $product->user_id }}">
+                <input type="hidden" name="shop_id" value="{{ $product->shop_id }}">
+                <input type="hidden" name="category_id" value="{{ $product->category_id }}">
+                <input type="hidden" name="category_name" value="{{ $product->category_name }}">
+                <input type="hidden" name="product_name" value="{{ $product->name }}">
+                <input type="hidden" name="price" value="{{ $product->price }}">
                 
                 <div class="modal-body">
                     <div class="row">
@@ -70,6 +122,35 @@
                             
                             <div class="card">
                                 <div class="card-body">
+                                    {{-- ✅ Thêm đánh giá vào modal --}}
+                                    @if(isset($product->reviews_count) && $product->reviews_count > 0)
+                                        <div class="mb-3">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <div class="text-warning d-inline-flex" style="gap: 2px;">
+                                                    @php $rating = $product->reviews_avg_rating ?? 0; @endphp
+                                                    @for ($i = 1; $i <= 5; $i++)
+                                                        @if ($i <= floor($rating))
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                                                <path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>
+                                                            </svg>
+                                                        @elseif ($i - 0.5 <= $rating)
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                                                <path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253v12.844z"/>
+                                                            </svg>
+                                                        @else
+                                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
+                                                                <path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>
+                                                            </svg>
+                                                        @endif
+                                                    @endfor
+                                                </div>
+                                                <span class="fw-bold">{{ number_format($rating, 1) }}</span>
+                                                <small class="text-muted">({{ number_format($product->reviews_count) }} đánh giá)</small>
+                                            </div>
+                                        </div>
+                                        <hr>
+                                    @endif
+                                    
                                     <div class="mb-2">
                                         <strong>Giá:</strong> 
                                         <span class="text-primary fs-3">{{ number_format($product->price, 0, ',', '.') }}đ</span>
@@ -78,9 +159,9 @@
                                         <strong>Còn lại:</strong> 
                                         <span class="badge bg-success">{{ $product->stock }}</span>
                                     </div>
-                                    <div class="mb-2">
-                                        <strong>Bảo hành:</strong> {{ $product->warranty ?? 7 }} ngày
-                                    </div>
+                                    {{-- <div class="mb-2"> --}}
+                                        {{-- <strong>Bảo hành:</strong> {{ $product->warranty ?? 7 }} ngày --}}
+                                    {{-- </div> --}}
                                     <div>
                                         <strong>Đã bán:</strong> {{ $product->sold }}
                                     </div>
@@ -106,15 +187,15 @@
                                 </div>
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label">Email nhận thông báo</label>
-                                <input type="email" 
-                                    class="form-control" 
-                                    name="email" 
-                                    placeholder="email@example.com"
-                                    value="{{ auth()->check() ? auth()->user()->email : '' }}">
-                                <small class="form-hint">Để nhận thông tin đơn hàng và tài khoản</small>
-                            </div>
+                            {{-- <div class="mb-3"> --}}
+                                {{-- <label class="form-label">Email nhận thông báo</label> --}}
+                                {{-- <input type="email"  --}}
+                                    {{-- class="form-control"  --}}
+                                    {{-- name="email"  --}}
+                                    {{-- placeholder="email@example.com" --}}
+                                    {{-- value="{{ auth()->check() ? auth()->user()->email : '' }}"> --}}
+                                {{-- <small class="form-hint">Để nhận thông tin đơn hàng và tài khoản</small> --}}
+                            {{-- </div> --}}
 
                             <div class="mb-3">
                                 <label class="form-label">Ghi chú</label>

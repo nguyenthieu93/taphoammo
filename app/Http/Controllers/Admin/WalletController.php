@@ -20,7 +20,7 @@ class WalletController extends Controller
         $user = null;
         $balance = Wallet::sum('balance');
         $total_deposit = Transaction::where('transaction_type', TransactionTypeEnum::DEPOSIT)->sum('amount');
-        $deposit_this_month = Transaction::whereIn('transaction_type', [TransactionTypeEnum::DEPOSIT, TransactionTypeEnum::ADMIN_ADD_BALANCE])->whereBetween('created_at', [now()->startOfMonth(),now()->endOfMonth()])->sum('amount');
+        $deposit_this_month = Transaction::whereIn('transaction_type', [TransactionTypeEnum::DEPOSIT, TransactionTypeEnum::ADJUSTMENT_ADD])->whereBetween('created_at', [now()->startOfMonth(),now()->endOfMonth()])->sum('amount');
         $cost_this_month = Order::whereIn('status', [OrderStatusEnum::PENDING, OrderStatusEnum::PROCESSING, OrderStatusEnum::COMPLETED, OrderStatusEnum::INPROGRESS, OrderStatusEnum::PARTIAL])->whereBetween('created_at', [now()->startOfMonth(),now()->endOfMonth()])->sum('amount');
         if ($request->has('filter')) {
             $filter = $request->get('filter');

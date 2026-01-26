@@ -212,13 +212,23 @@
                         </form>
                         @endif
                         
-                        <a href="" class="btn btn-danger w-100">
+                        @if($order->tickets()->where('status', 'pending')->exists())
+                        <button type="button" class="btn btn-warning w-100">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-flag-3">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                <path d="M5 14h14l-4.5 -4.5l4.5 -4.5h-14v16" />
+                            </svg>
+                            Đang khiếu nại
+                        </button>
+                        @else
+                        <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#complaintModal">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-flag-3">
                                 <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
                                 <path d="M5 14h14l-4.5 -4.5l4.5 -4.5h-14v16" />
                             </svg>
                             Khiếu nại
-                        </a>
+                        </button>
+                        @endif
                     </div>
                 </div>
                 @endif
@@ -344,6 +354,117 @@
                 <div class="modal-footer">
                     <button type="button" class="btn" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary">Gửi đánh giá</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{{-- Modal Khiếu nại --}}
+<div class="modal fade" id="complaintModal" tabindex="-1" aria-labelledby="complaintModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="complaintModalLabel">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-flag-3 me-2">
+                        <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                        <path d="M5 14h14l-4.5 -4.5l4.5 -4.5h-14v16" />
+                    </svg>
+                    Khiếu nại đơn hàng
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ route('user.ticket.store') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                
+                {{-- Hidden inputs --}}
+                <input type="hidden" name="order_id" value="{{ $order->id }}">
+                <input type="hidden" name="category" value="complaint">
+                <input type="hidden" name="title" value="Khiếu nại: {{ $order->product_name }}">
+                
+                <div class="modal-body">
+                    {{-- Thông tin đơn hàng --}}
+                    <div class="alert alert-info mb-4">
+                        <div class="d-flex align-items-start">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon alert-icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/>
+                                <path d="M12 9h.01"/>
+                                <path d="M11 12h1v4h1"/>
+                            </svg>
+                            <div>
+                                <div class="fw-bold">Thông tin đơn hàng</div>
+                                <div class="text-muted small mt-1">
+                                    <strong>Mã đơn:</strong> #{{ $order->id }}<br>
+                                    <strong>Sản phẩm:</strong> {{ $order->product_name }}<br>
+                                    <strong>Người bán:</strong> {{ $order->shop->name ?? 'N/A' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Nội dung khiếu nại --}}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            Nội dung khiếu nại <span class="text-danger">*</span>
+                        </label>
+                        <textarea name="content" rows="6" class="form-control @error('content') is-invalid @enderror" 
+                                  placeholder="Mô tả chi tiết vấn đề bạn gặp phải với đơn hàng này...&#10;Ví dụ:&#10;- Sản phẩm không hoạt động&#10;- Sai thông tin tài khoản&#10;- Thiếu số lượng&#10;- Khác với mô tả..." required>{{ old('content') }}</textarea>
+                        @error('content')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                        <small class="text-muted">Vui lòng mô tả rõ ràng để chúng tôi có thể hỗ trợ tốt nhất</small>
+                    </div>
+
+                    {{-- Đính kèm hình ảnh bằng chứng --}}
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            Hình ảnh bằng chứng
+                        </label>
+                        <input type="file" name="attachments_file[]" class="form-control @error('attachments_file.*') is-invalid @enderror" 
+                               multiple accept="image/*">
+                        <small class="text-muted">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/>
+                                <path d="M12 9h.01"/>
+                                <path d="M11 12h1v4h1"/>
+                            </svg>
+                            Tối đa 5 ảnh, mỗi ảnh < 2MB. Đính kèm screenshot hoặc ảnh chụp để làm bằng chứng.
+                        </small>
+                        @error('attachments_file.*')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    {{-- Lưu ý --}}
+                    <div class="alert alert-warning mb-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon alert-icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                            <path d="M12 9v4"/>
+                            <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/>
+                            <path d="M12 16h.01"/>
+                        </svg>
+                        <strong>Lưu ý:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Khiếu nại sẽ được gửi đến bộ phận hỗ trợ và người bán</li>
+                            <li>Chúng tôi sẽ xem xét và phản hồi trong vòng 24-48 giờ</li>
+                            <li>Vui lòng cung cấp đầy đủ thông tin và bằng chứng</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-bs-dismiss="modal">
+                        Hủy
+                    </button>
+                    <button type="submit" class="btn btn-danger">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-send me-2">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                            <path d="M10 14l11 -11"/>
+                            <path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5"/>
+                        </svg>
+                        Gửi khiếu nại
+                    </button>
                 </div>
             </form>
         </div>

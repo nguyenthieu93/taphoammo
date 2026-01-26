@@ -3,29 +3,66 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Helpers\CommonHelper;
+use App\Enums\SellerTransactionTypeEnum;
+use App\Events\SellerTransactionCreatedEvent;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Hash;
 use App\Models\User;
+use App\Models\SellerTransaction;
+use App\Models\SellerWallet;
 use App\Models\Bank;
 use Illuminate\Http\Request;
 
 class WalletController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {   
         $user = User::currentUser();
         $shop = $user->shop->firstOrFail();
+        
         if($shop->isInactive()) {
             return view('seller.coming', compact('shop'));
         }
-
+    
         $wallet_seller = $shop->walletSeller;
         $balance_seller = $wallet_seller->balance;
-        $revenue_seller = $wallet_seller->revenue;
-        $total_withdraw = $wallet_seller->withdraw;
-
-
-
+        $revenue_seller = $wallet_seller->total_revenue;
+        $total_withdraw = $wallet_seller->total_withdraw;
+    
+        // Query giao dịch với filter
+        $query = SellerTransaction::where('shop_id', $shop->id)
+            ->orderBy('created_at', 'desc');
+    
+        // Lọc theo loại giao dịch
+        if ($request->input('filter.transaction_type')) {
+            $query->where('transaction_type', $request->input('filter.transaction_type'));
+        }
+    
+        // Lọc theo trạng thái
+        if ($request->input('filter.status') !== null && $request->input('filter.status') !== '') {
+            $query->where('status', $request->input('filter.status'));
+        }
+    
+        // Lọc theo ngày
+        if ($request->input('filter.created_at')) {
+            $dates = explode(' - ', $request->input('filter.created_at'));
+            if (count($dates) == 2) {
+                $query->whereBetween('created_at', [
+                    \Carbon\Carbon::parse($dates[0])->startOfDay(),
+                    \Carbon\Carbon::parse($dates[1])->endOfDay()
+                ]);
+            }
+        }
+    
+        $transactions = $query->paginate(20);
+    
+        return view('seller.wallet.index', compact(
+            'wallet_seller',
+            'balance_seller',
+            'revenue_seller',
+            'total_withdraw',
+            'transactions'
+        ));
     }
     public function createPin()
     {
@@ -168,14 +205,14 @@ class WalletController extends Controller
             $transaction = SellerTransaction::create([
                 'user_id' => $user->id,
                 'shop_id' => $user->shop->id,
-                'transaction_type' => SellerTransaction::TYPE_WITHDRAW,
+                'transaction_type' => SellerTransactionTypeEnum::WITHDRAW,
                 'amount' => $amount,
-                'status' => SellerTransaction::STATUS_PENDING,
+                'status' => SellerTransaction::$STATUS_PENDING,
                 'note' => 'Rút tiền về ngân hàng: '.$bank->bank_name.' - '.$bank->bank_number.' - '.$bank->placeholder,
             ]);
             
             // 6. Dispatch event
-            SellerWalletTransactionCreatedEvent::dispatch($transaction);
+            SellerTransactionCreatedEvent::dispatch($transaction);
 
             return response()->json([
                 'success' => true,

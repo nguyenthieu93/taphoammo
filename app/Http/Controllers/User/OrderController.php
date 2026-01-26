@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Services\OrderCompletionService;
 use App\Enums\OrderStatusEnum;
 use App\Enums\TransactionTypeEnum;
+use App\Enums\SellerTransactionTypeEnum;
 use App\Events\OrderCreatedEvent;
 use App\Events\WalletTransactionCreatedEvent;
+use App\Events\SellerTransactionCreatedEvent;
 use App\Helpers\CommonHelper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\StoreOrderRequest;
@@ -14,6 +17,7 @@ use App\Models\Product;
 use App\Models\ProductItem;
 use App\Models\Shop;
 use App\Models\Transaction;
+use App\Models\SellerTransaction;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -115,6 +119,7 @@ class OrderController extends Controller
                  'amount' => $amount,
                  'status' => OrderStatusEnum::PROCESSING,
                  'note' => $request->note,
+                 'expired_at' => now()->addHours(24)
              ]);
              
              // Gán product_items cho order và buyer
@@ -171,71 +176,41 @@ class OrderController extends Controller
      public function show($id)
      {
         $user = User::currentUser();
-        $order = Order::findOrFail($id);
+        $order = Order::where('id', $id)
+                  ->where('user_id', $user->id)
+                  ->firstOrFail();
+
+        // $order = Order::findOrFail($id);
+        //           // Kiểm tra quyền sở hữu
+        // if ($order->user_id !== $user->id) {
+        //     abort(403, 'Bạn không có quyền xem đơn hàng này.');
+        // }
+        //Hoặc 
+        //$order = $user->orders()->findOrFail($id);
 
         return view('user.order.show', compact('order'));
      }
 
      public function confirmOrder($id)
      {
+         $order = Order::with('shop')->findOrFail($id);
+         $orderService = app(OrderCompletionService::class);
+         
+         // Validate
+         $validation = $orderService->canComplete($order, auth()->id());
+         
+         if (!$validation['can_complete']) {
+             CommonHelper::flashError($validation['errors'][0]);
+             return back();
+         }
+         
          try {
-             DB::beginTransaction();
-             
-             $order = Order::with('shop')->findOrFail($id);
-             
-             // 1. Kiểm tra quyền
-             if ($order->user_id !== auth()->id()) {
-                 CommonHelper::flashError('Bạn không có quyền xác nhận đơn hàng này');
-                 return back();
-             }
-             
-             // 2. Kiểm tra trạng thái
-             if ($order->status !== OrderStatusEnum::PROCESSING) {
-                 CommonHelper::flashError('Đơn hàng không ở trạng thái có thể xác nhận');
-                 return back();
-             }
-             
-             // 3. Cập nhật trạng thái đơn hàng
-             $order->status = OrderStatusEnum::COMPLETED;
-             $order->scan_at = now();
-             $order->save();
-             
-             // ✅ CỘNG TIỀN VÀO VÍ SHOP
-            if ($order->shop && $order->shop->walletSeller) {
-                // 1. Cộng số dư
-                $order->shop->walletSeller->increment('balance', $order->amount);
-                
-                // 2. Cộng tổng doanh thu
-                $order->shop->walletSeller->increment('total_revenue', $order->amount);
-                
-                // 3. Tạo transaction log
-                $transaction = Transaction::create([
-                    'transaction_hash' => CommonHelper::generateTransactionHash(),
-                    'user_id' => $order->shop_id,
-                    'transaction_type' => TransactionTypeEnum::SALE,
-                    'amount' => $order->amount, 
-                    'note' => "Nhận tiền đơn hàng #{$order->id}",
-                    'status' => Transaction::$STATUS_SUCCESS,
-                ]);
-
-                // 4. Dispatch event (notification...)
-                WalletTransactionCreatedEvent::dispatch($transaction);
-            }
-             
-             DB::commit();
+             $orderService->complete($order);
              
              CommonHelper::flashSuccess('Đã xác nhận nhận hàng thành công! Bạn có thể đánh giá đơn hàng này.');
              return back();
              
          } catch (\Exception $e) {
-             DB::rollBack();
-             
-             Log::error('Confirm order failed', [
-                 'order_id' => $id,
-                 'user_id' => auth()->id(),
-                 'error' => $e->getMessage(),
-             ]);
-             
              CommonHelper::flashError('Có lỗi xảy ra, vui lòng thử lại sau');
              return back();
          }

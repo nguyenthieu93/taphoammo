@@ -21,7 +21,7 @@
                         </div>
                         
                         <div class="h1 text-primary mb-3">
-                            {{ number_format($product->price, 0, ',', '.') }}đ
+                            Giá: {{ number_format($product->price, 0, ',', '.') }}đ
                         </div>
                         
                         <div class="row mb-3">
@@ -30,8 +30,8 @@
                                 <div class="h3">{{ $product->sold ?? 0 }}</div>
                             </div>
                             <div class="col-6">
-                                <div class="text-muted">Bảo hành</div>
-                                <div class="h3">{{ $product->warranty ?? 0 }} ngày</div>
+                                {{-- <div class="text-muted">Bảo hành</div> --}}
+                                {{-- <div class="h3">{{ $product->warranty ?? 0 }} ngày</div> --}}
                             </div>
                         </div>
                         
@@ -103,15 +103,15 @@
                                 <small class="form-hint">Tối đa: {{ $product->stock }}</small>
                             </div>
 
-                            <div class="mb-3">
-                                <label class="form-label">Email nhận thông báo</label>
-                                <input type="email" 
-                                    class="form-control" 
-                                    name="email" 
-                                    placeholder="email@example.com"
-                                    value="{{ auth()->check() ? auth()->user()->email : '' }}">
-                                <small class="form-hint">Để nhận thông tin đơn hàng và tài khoản</small>
-                            </div>
+                            {{-- <div class="mb-3"> --}}
+                                {{-- <label class="form-label">Email nhận thông báo</label> --}}
+                                {{-- <input type="email"  --}}
+                                    {{-- class="form-control"  --}}
+                                    {{-- name="email"  --}}
+                                    {{-- placeholder="email@example.com" --}}
+                                    {{-- value="{{ auth()->check() ? auth()->user()->email : '' }}"> --}}
+                                {{-- <small class="form-hint">Để nhận thông tin đơn hàng và tài khoản</small> --}}
+                            {{-- </div> --}}
 
                             <div class="mb-3">
                                 <label class="form-label">Ghi chú</label>

@@ -10,9 +10,9 @@
         <div class="row text-center align-items-center flex-row-reverse">
             <div class="col-lg-auto ms-lg-auto">
                 <ul class="list-inline list-inline-dots mb-0">
-                    <li class="list-inline-item"><a href="/privacy-policy" class="link-secondary">{{ __('dashboard.privacy_policy') }}</a></li> 
-                    <li class="list-inline-item"><a href="/terms" class="link-secondary">{{ __('dashboard.terms_of_service') }}</a></li>
-                    <li class="list-inline-item"><a href="/support" class="link-secondary">{{ __('dashboard.contact') }}</a></li> 
+                    <li class="list-inline-item"><a href="{{ route('user.privacy') }}" class="link-secondary">{{ __('dashboard.privacy_policy') }}</a></li> 
+                    <li class="list-inline-item"><a href="{{ route('user.term') }}" class="link-secondary">{{ __('dashboard.terms_of_service') }}</a></li>
+                    <li class="list-inline-item"><a href="{{ route('user.contact') }}" class="link-secondary">{{ __('dashboard.contact') }}</a></li> 
                 </ul>
             </div>
             <div class="col-12 col-lg-auto mt-3 mt-lg-0">
@@ -342,7 +342,7 @@
         </div>
     </div>
 </div>
-
+@if(auth()->check() && auth()->user()->shop)
 <div class="modal modal-blur fade" id="modal-withdraw" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
         <div class="modal-content">
@@ -421,7 +421,7 @@
                                 <div class="col"><a href="/" class="btn w-100" data-bs-dismiss="modal">
                                         {{ __('general.button-back-home') }}
                                     </a></div>
-                                <div class="col"><a href="/wallet"
+                                <div class="col"><a href="{{ route('user.seller.wallet') }}"
                                                     class="btn btn-success w-100" data-bs-dismiss="modal">
                                         {{ __('general.button-go-wallet') }}
                                     </a></div>
@@ -433,3 +433,4 @@
         </div>
     </div>
 </div>
+@endif

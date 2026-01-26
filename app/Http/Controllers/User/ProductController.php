@@ -15,8 +15,10 @@ class ProductController extends Controller
         // Tìm category theo alias
         $category = Category::where('alias', $alias)->firstOrFail();
         
-        // Query products
+        // Query products với reviews
         $query = Product::where('category_id', $category->id);
+            //->withAvg('reviews', 'rating')      // ✅ Thêm: Lấy rating trung bình
+            //->withCount('reviews');             // ✅ Thêm: Đếm số lượng reviews
         
         // Tìm kiếm
         if ($request->filled('search')) {
@@ -32,6 +34,13 @@ class ProductController extends Controller
                 break;
             case 'price_desc':
                 $query->orderBy('price', 'desc');
+                break;
+            case 'best_rating':                              // ✅ Thêm: Sắp xếp theo đánh giá cao nhất
+                $query->orderByDesc('reviews_avg_rating')
+                      ->orderByDesc('reviews_count');        // Nếu cùng rating thì ưu tiên nhiều đánh giá hơn
+                break;
+            case 'most_sold':                                // ✅ Thêm: Sắp xếp theo bán chạy nhất
+                $query->orderByDesc('sold');
                 break;
             case 'newest':
             default:

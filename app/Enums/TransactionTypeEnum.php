@@ -4,26 +4,24 @@ namespace App\Enums;
 
 enum TransactionTypeEnum: string
 {
-    case ADMIN_ADD_BALANCE = 'admin_add_balance';
-    case ADMIN_SUB_BALANCE = 'admin_sub_balance';
     case DEPOSIT = 'deposit';
     case WITHDRAW = 'withdraw';
-    case RECEIVE = 'receive';
     case REFUND = 'refund';
     case PURCHASE = 'purchase';
-    case SALE = 'sale';
+    case ESCROW = 'escrow';
+    case ADJUSTMENT_ADD = 'adjustment_add';
+    case ADJUSTMENT_SUB = 'adjustment_sub';
 
 
     public static function getGroup(self $value): string
     {
         return match ($value) {
-            self::ADMIN_ADD_BALANCE,
+            self::ADJUSTMENT_ADD,
             self::DEPOSIT,
-            self::SALE,
-            self::REFUND,
-            self::RECEIVE => 'income',
-            self::ADMIN_SUB_BALANCE,
+            self::REFUND => 'income',
+            self::ADJUSTMENT_SUB,
             self::WITHDRAW,
+            self::ESCROW,
             self::PURCHASE => 'expense'
 
         };
@@ -32,14 +30,13 @@ enum TransactionTypeEnum: string
     static function getDescription(self $value): string
     {
         return match ($value) {
-            self::ADMIN_ADD_BALANCE => __('enum.transaction_type.admin_add_balance'),
-            self::ADMIN_SUB_BALANCE => __('enum.transaction_type.admin_sub_balance'),
             self::DEPOSIT => __('enum.transaction_type.deposit'),
             self::WITHDRAW => __('enum.transaction_type.withdraw'),
             self::REFUND => __('enum.transaction_type.refund'),
-            self::RECEIVE => __('enum.transaction_type.receive'),
             self::PURCHASE => __('enum.transaction_type.purchase'),
-            self::SALE => __('enum.transaction_type.sale'),
+            self::ESCROW => __('enum.transaction_type.escrow'),
+            self::ADJUSTMENT_ADD => __('enum.transaction_type.adjustment_add'),
+            self::ADJUSTMENT_SUB => __('enum.transaction_type.adjustment_sub'),
 
             default => __('enum.transaction_type.unknown'),
         };

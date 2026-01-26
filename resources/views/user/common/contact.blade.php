@@ -136,25 +136,7 @@
                                 </div>
                             </div>
                         </div>
-
-                        <div class="mb-3">
-                            <div class="d-flex align-items-start">
-                                <div class="me-3">
-                                    <span class="avatar avatar-md bg-success-lt">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
-                                            <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-                                            <path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2" />
-                                        </svg>
-                                    </span>
-                                </div>
-                                <div>
-                                    <div class="text-muted mb-1">Hotline</div>
-                                    <a href="tel:1900xxxx" class="text-reset">1900 xxxx</a>
-                                    <div class="text-muted small">8:00 - 22:00 hàng ngày</div>
-                                </div>
-                            </div>
-                        </div>
-
+                        
                         <div class="mb-3">
                             <div class="d-flex align-items-start">
                                 <div class="me-3">

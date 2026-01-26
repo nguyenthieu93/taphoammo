@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Enums\TransactionTypeEnum;
 use App\Events\WalletTransactionCreatedEvent;
 use App\Http\Requests\User\CreateShopRequest;
 use App\Http\Requests\User\UpdateShopRequest;
@@ -47,7 +48,6 @@ class ShopController extends Controller
             $user = User::currentUser();
             $wallet = $user->wallet()->lockForUpdate()->first();
             $minWallet = config('core.min_wallet');
-            $transaction_type = 'Mở Shop';
             
             DB::beginTransaction();
             
@@ -103,7 +103,7 @@ class ShopController extends Controller
             $transaction = Transaction::create([
                 'transaction_hash' => CommonHelper::generateTransactionHash(),
                 'user_id' => $user->id,
-                'transaction_type' => $transaction_type,
+                'transaction_type' => TransactionTypeEnum::ESCROW,
                 'amount' => $minWallet,
                 'note' => "Mở shop: $shop->name",
                 'status' => Transaction::$STATUS_SUCCESS,

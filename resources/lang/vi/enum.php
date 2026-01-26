@@ -2,14 +2,15 @@
 
 return [
     'transaction_type' => [
-        'admin_add_balance' => 'Admin Thêm Số Dư',
-        'admin_sub_balance' => 'Admin Giảm Số Dư',
+        'adjustment_add' => 'Điều chỉnh tăng',
+        'adjustment_sub' => 'Điều chỉnh giảm',
         'deposit' => 'Nạp Tiền',
         'withdraw' => 'Rút Tiền',
         'refund' => 'Hoàn Tiền',
         'receive' => 'Nhận tiền',
-        'purchase' => 'Mua tài khoản',
-        'sale' => 'Bán tài khoản',
+        'purchase' => 'Mua hàng',
+        'escrow' => 'Tiền ký quỹ',
+        'sale' => 'Bán hàng',
     ],
     'status' => [
         'pending' => 'Đang Chờ',

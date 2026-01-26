@@ -15,6 +15,7 @@ return [
     'buy-card' => 'Buy prepaid card',
     'seller-card' => 'Exchange prepaid card',
     'email' => 'Email accounts',
+    'ticket' => 'Tickets',
     'contact' => 'Contact',
     'logout' => 'Logout',
     'notification' => 'Notification',

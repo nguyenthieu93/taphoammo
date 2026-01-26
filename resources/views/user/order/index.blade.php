@@ -119,6 +119,9 @@
                                     <td>{{ $order->amount_formatted }}</td>
                                     <td class="text-center">
                                         <span class="badge bg-{{ $order->status_color }}">{{ $order->status_text }}</span>
+                                        @if($order->tickets()->where('status', 'pending')->exists())
+                                            <span class="d-block badge bg-danger mt-1 ms-1">⚠ Khiếu nại</span>
+                                        @endif
                                     </td>
                                     <td>{{ $order->created_at_formatted }}</td>
                                     <td>{{ $order->updated_at_formatted }}</td>

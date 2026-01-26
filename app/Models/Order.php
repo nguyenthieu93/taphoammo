@@ -40,6 +40,7 @@ class Order extends Model
         'status',
         'note',
         'scan_at',
+        'expired_at',
     ];
 
     protected $appends = [
@@ -59,6 +60,8 @@ class Order extends Model
     protected function casts()
     {
         return [
+            'scan_at' => 'datetime',
+            'expired_at' => 'datetime',
             'status' => OrderStatusEnum::class,
         ];
     }
@@ -97,7 +100,12 @@ class Order extends Model
     {
         return $this->belongsTo(User::class, 'user_id');
     }
-    
+
+    public function tickets()
+    {
+        return $this->hasMany(Ticket::class);
+    }
+        
     public function getProductTextAttribute(): string 
     {
         return '<a href="' . route('user.product', ['id' => $this->product_id]) . '">' 
@@ -119,6 +127,19 @@ class Order extends Model
     {
         
 
+    }
+    public function getUserHrefAttribute(): string
+    {
+        return $this->user->href ?? $this->user->name;
+    }
+    public function getSellerHrefAttribute(): string
+    {
+        // Lấy seller từ shop
+        if (!$this->shop || !$this->shop->user) {
+            return 'N/A';
+        }
+        
+        return $this->shop->user->href;
     }
 
     public function getQuantityFormattedAttribute(): string
@@ -197,5 +218,19 @@ class Order extends Model
     {
         return $this->status === \App\Enums\OrderStatusEnum::COMPLETED 
             && !$this->hasReview();
+    }
+
+    // Scope cho orders của shop
+    public function scopeOfShop($query, $shopId)
+    {
+        return $query->where('shop_id', $shopId);
+    }
+
+    // Scope cho orders có khiếu nại
+    public function scopeHasComplaints($query)
+    {
+        return $query->whereHas('tickets', function($q) {
+            $q->where('status', 'pending');
+        });
     }
 }

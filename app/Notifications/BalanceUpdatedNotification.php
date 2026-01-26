@@ -29,7 +29,6 @@ class BalanceUpdatedNotification extends Notification implements ShouldBroadcast
         $title = match ($transaction->transaction_type) {
             TransactionTypeEnum::DEPOSIT => __('notification.deposit-success', ['amount' => $transaction->amount_formatted, 'transaction_id' => $transaction->id]),
             TransactionTypeEnum::WITHDRAW => __('notification.withdraw-success', ['amount' => $transaction->amount_formatted, 'transaction_id' => $transaction->id]),
-            TransactionTypeEnum::SALE => __('notification.sale-receive', ['amount' => $transaction->amount_formatted, 'transaction_id' => $transaction->id]),
             TransactionTypeEnum::REFUND => __('notification.refund-receive', ['amount' => $transaction->amount_formatted, 'transaction_id' => $transaction->id]),
             default => __('notification.balance-updated', ['transaction_id' => $transaction->id]),
         };

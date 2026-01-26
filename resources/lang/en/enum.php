@@ -2,14 +2,15 @@
 
 return [
     'transaction_type' => [
-        'admin_add_balance' => 'Admin Added Balance',
-        'admin_sub_balance' => 'Admin Deducted Balance',
+        'adjustment_add' => 'Adjustment add',
+        'adjustment_sub' => 'Adjustment sub',
         'deposit' => 'Deposit',
         'withdraw' => 'Withdraw',
         'refund' => 'Refund',
         'receive' => 'Receive money',
-        'purchase' => 'Purchase account',
-        'sale' => 'Sell account',
+        'purchase' => 'Purchase',
+        'escrow' => 'Escrow Amount',
+        'sale' => 'Sell',
     ],
     'status' => [
         'pending' => 'Pending',

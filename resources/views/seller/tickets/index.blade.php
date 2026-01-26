@@ -1,0 +1,172 @@
+@extends('seller.layout')
+
+@section('title', 'Quản lý khiếu nại')
+
+@section('body')
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Danh sách khiếu nại</h3>
+                </div>
+                
+                <!-- Bộ lọc -->
+                <div class="card-body border-bottom">
+                    <form method="GET" action="{{ route('user.seller.tickets.index') }}" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Trạng thái</label>
+                            <select name="status" class="form-select">
+                                <option value="">Tất cả trạng thái</option>
+                                @foreach($statuses as $key => $status)
+                                    <option value="{{ $key }}" {{ request('status') == $key ? 'selected' : '' }}>
+                                        {{ $status }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-3">
+                            <label class="form-label">Mã đơn hàng</label>
+                            <input type="text" name="order_id" class="form-control" 
+                                   placeholder="Nhập mã đơn hàng" 
+                                   value="{{ request('order_id') }}">
+                        </div>
+                        
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-filter">
+                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                    <path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z" />
+                                </svg>
+                                Lọc
+                            </button>
+                            <a href="{{ route('user.seller.tickets.index') }}" class="btn btn-secondary">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-rotate">
+                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                    <path d="M19.95 11a8 8 0 1 0 -.5 4m.5 5v-5h-5" />
+                                </svg>
+                                Đặt lại
+                            </a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Bảng danh sách tickets -->
+                @if($tickets->count() > 0)
+                    <div class="table-responsive">
+                        <table class="table table-vcenter table-mobile-md card-table">
+                            <thead>
+                                <tr>
+                                    <th>Khách hàng</th>
+                                    <th>Đơn hàng</th>
+                                    <th>Tiêu đề khiếu nại</th>
+                                    <th>Trạng thái</th>
+                                    <th class="w-1"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($tickets as $ticket)
+                                    <tr>
+                                        <td data-label="Khách hàng">
+                                            <div class="d-flex py-1 align-items-center">
+                                                @if($ticket->user)
+                                                    <div class="flex-fill">
+                                                        <div class="font-weight-medium">{{ $ticket->user->name }}</div>
+                                                        {{-- <div class="text-secondary"> --}}
+                                                            {{-- <a href="#" class="text-reset">{{ $ticket->user->email }}</a> --}}
+                                                        {{-- </div> --}}
+                                                    </div>
+                                                @else
+                                                    <span class="text-muted">N/A</span>
+                                                @endif
+                                            </div>
+                                        </td>
+                                        <td data-label="Đơn hàng">
+                                            <div>
+                                                <a href="{{ route('user.orders.show', $ticket->order_id) }}" class="text-reset">
+                                                    #{{ $ticket->order_id }} - 
+                                                    @if($ticket->order && $ticket->order->product)
+                                                            {{ Str::limit($ticket->order->product->name, 40) }}
+                                                    @endif
+                                                </a>
+                                        </td>
+                                        <td data-label="Tiêu đề khiếu nại">
+                                            <div class="font-weight-medium">{{ $ticket->title }}</div>
+                                            <div class="text-secondary">
+                                                {{ Str::limit($ticket->description, 60) }}
+                                            </div>
+                                            <div class="text-secondary small mt-1">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                                    <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z" />
+                                                    <path d="M16 3v4" />
+                                                    <path d="M8 3v4" />
+                                                    <path d="M4 11h16" />
+                                                </svg>
+                                                {{ $ticket->created_at->format('d/m/Y H:i') }}
+                                            </div>
+                                        </td>
+                                        <td class="text-secondary" data-label="Trạng thái">
+                                            @php
+                                                $statusColors = [
+                                                    'completed' => 'success',
+                                                    'cancel' => 'danger',
+                                                    'pending' => 'primary',
+                                                ];
+                                                $color = $statusColors[$ticket->status] ?? 'secondary';
+                                            @endphp
+                                            <span class="badge bg-{{ $color }}">
+                                                {{ $statuses[$ticket->status] ?? $ticket->status }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ route('user.seller.tickets.show', $ticket->id) }}" class="btn btn-primary btn-sm">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-eye">
+                                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                                    <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+                                                    <path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" />
+                                                </svg>
+                                                Chi tiết
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Phân trang -->
+                    <div class="card-footer d-flex align-items-center">
+                        <p class="m-0 text-secondary">
+                            Hiển thị <span>{{ $tickets->firstItem() ?? 0 }}</span> đến <span>{{ $tickets->lastItem() ?? 0 }}</span> 
+                            của <span>{{ $tickets->total() }}</span> khiếu nại
+                        </p>
+                        <ul class="pagination m-0 ms-auto">
+                            {{ $tickets->appends(request()->query())->links() }}
+                        </ul>
+                    </div>
+                @else
+                    <div class="card-body">
+                        <div class="text-center py-5">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-inbox text-muted mb-3">
+                                <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                <path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z" />
+                                <path d="M4 13h3l3 3h4l3 -3h3" />
+                            </svg>
+                            <h3 class="text-muted">Không có khiếu nại nào</h3>
+                            <p class="text-secondary">
+                                @if(request()->has('status') || request()->has('order_id'))
+                                    Không tìm thấy khiếu nại phù hợp với bộ lọc.
+                                @else
+                                    Chưa có khiếu nại nào từ khách hàng.
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
