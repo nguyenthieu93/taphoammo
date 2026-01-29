@@ -3,8 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use \App\Helpers\CommonHelper;
+use \App\Enums\TransactionTypeEnum;
+use App\Services\OrderCompletionService;
+use \App\Events\WalletTransactionCreatedEvent;
+use App\Enums\OrderStatusEnum;
 use App\Models\Ticket;
+use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class TicketController extends Controller
 {
@@ -25,23 +33,12 @@ class TicketController extends Controller
         
         // Lọc theo escalated
         if ($request->filled('escalated')) {
-            $query->where('escalated', $request->escalated === 'yes');
+            $query->where('escalated', $request->escalated === '1');
         }
         
         // Lọc theo order_id
         if ($request->filled('order_id')) {
             $query->where('order_id', $request->order_id);
-        }
-        
-        // Tìm kiếm theo tiêu đề
-        if ($request->filled('search')) {
-            $query->where(function($q) use ($request) {
-                $q->where('title', 'like', '%' . $request->search . '%')
-                  ->orWhere('content', 'like', '%' . $request->search . '%')
-                  ->orWhereHas('user', function($userQuery) use ($request) {
-                      $userQuery->where('name', 'like', '%' . $request->search . '%');
-                  });
-            });
         }
         
         $tickets = $query->paginate(20);
@@ -78,77 +75,162 @@ class TicketController extends Controller
             return back()->with('error', 'Ticket đã được đóng trước đó!');
         }
 
-        $ticket->update(['status' => 'cancel']);
-        
-        // Thêm log vào replies
-        $ticket->addReply(
-            auth()->id(), 
-            'admin', 
-            '🔒 Admin đã đóng ticket này.'
-        );
-        
-        return back()->with('success', 'Đã đóng ticket thành công!');
-    }
+        try {
+            DB::beginTransaction();
 
-    public function reopen(Ticket $ticket)
-    {
-        if ($ticket->status !== 'cancel') {
-            return back()->with('error', 'Chỉ có thể mở lại ticket đã đóng!');
+            // Đóng ticket
+            $ticket->update(['status' => 'cancel']);
+            
+            // Thêm log vào replies
+            if($ticket->order)
+            {
+                $message = '✅ Admin đã đóng ticket này. Người bán không vi phạm - Đơn hàng được đánh dấu hoàn thành.';
+            }
+            else {
+                $message = '✅ Vấn đề đã giải quyết xong. Ticket được đóng lại.';
+            }
+            $ticket->addReply(
+                auth()->guard('admin')->id(), 
+                'admin', 
+                $message
+            );
+
+            // ✅ Sử dụng OrderCompletionService để hoàn thành đơn hàng
+            if ($ticket->order && $ticket->order->status === OrderStatusEnum::PROCESSING) {
+                $orderService = app(OrderCompletionService::class);
+                $orderService->complete($ticket->order);
+            }
+
+            DB::commit();
+            
+            CommonHelper::flashSuccess('Đã đóng ticket thành công!');
+            return back();
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            
+            Log::error('Admin close ticket failed', [
+                'ticket_id' => $ticket->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            
+            return back()->with('error', 'Có lỗi xảy ra: ' . $e->getMessage());
         }
-
-        $ticket->update([
-            'status' => 'pending',
-            'escalated' => false,
-        ]);
-        
-        // Thêm log vào replies
-        $ticket->addReply(
-            auth()->id(), 
-            'admin', 
-            '🔓 Admin đã mở lại ticket này.'
-        );
-        
-        return back()->with('success', 'Đã mở lại ticket thành công!');
     }
 
-    public function updateStatus(Request $request, Ticket $ticket)
+    /**
+     * Chấp nhận khiếu nại - Buyer thắng
+     * Hoàn tiền cho người mua
+     */
+    public function completed(Ticket $ticket)
     {
-        $validated = $request->validate([
-            'status' => 'required|in:' . implode(',', Ticket::getStatusKeys()),
-        ]);
-
-        $oldStatus = $ticket->status;
-        $ticket->update(['status' => $validated['status']]);
-        
-        $statusName = Ticket::getStatuses()[$validated['status']];
-        
-        $ticket->addReply(
-            auth()->id(), 
-            'admin', 
-            "📝 Admin đã thay đổi trạng thái từ '{$oldStatus}' sang '{$statusName}'."
-        );
-        
-        return back()->with('success', 'Đã cập nhật trạng thái!');
-    }
-
-    public function resolveEscalation(Ticket $ticket)
-    {
-        if (!$ticket->escalated) {
-            return back()->with('error', 'Ticket này không được yêu cầu hỗ trợ!');
+        // Kiểm tra trạng thái ticket
+        if ($ticket->status === 'cancel') {
+            return back()->with('error', 'Ticket đã đóng, không thể chấp nhận khiếu nại!');
         }
+        
+        if ($ticket->status === 'completed') {
+            return back()->with('error', 'Ticket đã được xử lý trước đó!');
+        }
+        
+        // Kiểm tra đơn hàng liên quan
+        if (!$ticket->order) {
+            return back()->with('error', 'Không tìm thấy đơn hàng liên quan!');
+        }
+        
+        $order = $ticket->order;
+        
+        // Kiểm tra trạng thái đơn hàng
+        if ($order->status === OrderStatusEnum::REFUNDED) {
+            return back()->with('error', 'Đơn hàng đã được hoàn tiền trước đó!');
+        }
+        
+        try {
+            DB::beginTransaction();
+            
+            // 1. Cập nhật trạng thái ticket
+            $ticket->addReply(
+                auth()->guard('admin')->id(),
+                'admin',
+                '💰 Admin đã chấp nhận khiếu nại. Đã hoàn tiền ' . number_format($refundAmount, 0, ',', '.') . 'đ cho người mua.'
+            );
 
-        $ticket->update([
-            'escalated' => false,
-            'escalated_at' => null,
-            'escalated_by' => null,
-        ]);
-        
-        $ticket->addReply(
-            auth()->id(), 
-            'admin', 
-            '✅ Admin đã giải quyết yêu cầu hỗ trợ.'
-        );
-        
-        return back()->with('success', 'Đã giải quyết yêu cầu hỗ trợ!');
+            $ticket->update([
+                'status' => 'completed',
+            ]);
+            
+            // 2. Hoàn tiền vào ví người mua
+            $buyer = $order->user;
+            $refundAmount = $order->amount;
+            
+            // Lock wallet để tránh race condition
+            $wallet = $buyer->wallet()->lockForUpdate()->first();
+            if (!$wallet) {
+                throw new \Exception('Không tìm thấy ví người mua');
+            }
+            
+            $wallet->balance += $refundAmount;
+            $wallet->save();
+            
+            // 3. Ghi log giao dịch hoàn tiền
+            $transaction = Transaction::create([
+                'transaction_hash' => CommonHelper::generateTransactionHash(),
+                'user_id' => $buyer->id,
+                'transaction_type' => TransactionTypeEnum::REFUND,
+                'amount' => $refundAmount,
+                'note' => "Hoàn tiền đơn hàng #{$order->id} - Admin chấp nhận khiếu nại",
+                'status' => Transaction::$STATUS_SUCCESS,
+            ]);
+            
+            // 4. Dispatch event
+            WalletTransactionCreatedEvent::dispatch($transaction);
+            
+            // 5. Cập nhật trạng thái đơn hàng
+            $order->update([
+                'status' => OrderStatusEnum::REFUNDED,
+            ]);
+            
+            // 6. Cập nhật lại số lượng bán và kho hàng sản phẩm
+            $product = $order->product;
+            if ($product) {
+                $product->sold = max(0, $product->sold - $order->quantity);
+                $product->stock += $order->quantity;
+                $product->save();
+                
+                Log::info("Product #{$product->id} stock updated after admin refund", [
+                    'stock' => $product->stock,
+                    'sold' => $product->sold,
+                ]);
+            }
+            
+            
+            DB::commit();
+            
+            Log::info("Admin completed ticket refund successfully", [
+                'ticket_id' => $ticket->id,
+                'order_id' => $order->id,
+                'buyer_id' => $buyer->id,
+                'refund_amount' => $refundAmount,
+                'wallet_balance' => $wallet->balance,
+            ]);
+            
+            CommonHelper::flashSuccess('Đã chấp nhận khiếu nại và hoàn tiền ' . number_format($refundAmount, 0, ',', '.') . 'đ cho khách hàng!');
+            return back();
+            
+        } catch (\Exception $e) {
+            DB::rollBack();
+            
+            Log::error('Admin complete ticket refund failed', [
+                'ticket_id' => $ticket->id,
+                'order_id' => $order->id ?? null,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            
+            return back()->with('error', 'Có lỗi xảy ra khi xử lý hoàn tiền: ' . $e->getMessage());
+        }
     }
+
+
 }

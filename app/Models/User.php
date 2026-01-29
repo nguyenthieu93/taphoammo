@@ -13,6 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\HasApiTokens;
 use function React\Promise\all;
+use Illuminate\Support\Facades\Crypt;
 
 class User extends Authenticatable
 {
@@ -175,7 +176,7 @@ class User extends Authenticatable
     {
         // Admin: Xem full thông tin member
         if (auth()->guard('admin')->check()) {
-            return "<a href='" . route('admin.member.show', ['id' => $this->id]) . "'>{$this->name}</a>";
+            return "<a href='" . route('admin.members.show', ['id' => $this->id]) . "'>{$this->name}</a>";
         }
 
         // Seller: Xem trang đánh giá buyer
@@ -268,5 +269,30 @@ class User extends Authenticatable
     public function averageRating()
     {
         return $this->receivedReviews()->avg('rating') ?? 0;
+    }
+
+        /**
+     * Tự động mã hóa khi set secret_code
+     */
+    public function setSecretCodeAttribute($value)
+    {
+        $this->attributes['secret_code'] = $value ? Crypt::encryptString($value) : null;
+    }
+
+    /**
+     * Tự động giải mã khi get secret_code
+     */
+    public function getSecretCodeAttribute($value)
+    {
+        if (!$value) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($value);
+        } catch (\Exception $e) {
+            \Log::error('Failed to decrypt secret_code for user ' . $this->id);
+            return null;
+        }
     }
 }

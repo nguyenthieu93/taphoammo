@@ -22,7 +22,7 @@
                         @forelse($banners as $index => $banner)
                         <div class="carousel-item {{ $index === 0 ? 'active' : '' }}">
                             <a href="{{ $banner->link ?? '#' }}">
-                                <img src="{{ $banner->image }}" 
+                                <img src="{{ asset('storage/' . $banner->image) }}" 
                                      class="d-block w-100" 
                                      alt="{{ $banner->title }}"
                                      style="height: 400px; object-fit: cover;">
@@ -54,7 +54,7 @@
                     @forelse($thumbBanners as $thumb)
                     <div class="col-12">
                         <a href="{{ $thumb->link ?? '#' }}" class="d-block">
-                            <img src="{{ $thumb->image }}" 
+                            <img src="{{ asset('storage/' . $thumb->image) }}" 
                                  class="img-fluid rounded" 
                                  alt="{{ $thumb->title }}"
                                  style="height: 190px; width: 100%; object-fit: cover;">

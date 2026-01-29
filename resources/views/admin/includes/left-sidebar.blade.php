@@ -1,6 +1,7 @@
 <?php
 
 $pending_withdraw_count = \App\Models\SellerTransaction::getPendingWithdrawCount();
+$pending_ticket = \App\Models\Ticket::getPendingTicket();
 
 $menu = [
     [
@@ -29,18 +30,18 @@ $menu = [
         'sub_menu' => []
     ],
     [
-        'name' => 'Đơn hàng',
-        'icon' => '<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-shopping-cart-search" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M11 17h-5v-14h-2" /><path d="M6 5l14 1l-.718 5.023m-6.282 1.977h-7" /><path d="M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M20.2 20.2l1.8 1.8" /></svg>',
-        'route' => 'admin.orders.index',
-        'active' => 'admin.orders.index',
-        'permissions' => ['Dashboard' => ['view']],
-        'sub_menu' => []
-    ],
-    [
         'name' => 'Thành viên',
         'icon' => '<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-users" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /><path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></svg>',
         'route' => 'admin.members.index',
         'active' => 'admin.members.index',
+        'permissions' => ['Dashboard' => ['view']],
+        'sub_menu' => []
+    ],
+    [
+        'name' => 'Đơn hàng',
+        'icon' => '<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-shopping-cart-search" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M11 17h-5v-14h-2" /><path d="M6 5l14 1l-.718 5.023m-6.282 1.977h-7" /><path d="M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /><path d="M20.2 20.2l1.8 1.8" /></svg>',
+        'route' => 'admin.orders.index',
+        'active' => 'admin.orders.index',
         'permissions' => ['Dashboard' => ['view']],
         'sub_menu' => []
     ],
@@ -53,16 +54,41 @@ $menu = [
         'sub_menu' => []
     ],
     [
-        'name' => 'Lịch sử rút tiền',
+        'name' => 'Giao dịch seller',
         'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-cash-banknote-move-back"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /><path d="M12 18h-7a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v4.5" /><path d="M18 12h.01" /><path d="M6 12h.01" /><path d="M16 19h6" /><path d="M19 16l-3 3l3 3" /></svg>',
-        'route' => 'admin.transactions-withdraw-seller',
-        'active' => 'admin.transactions-withdraw-seller',
+        'route' => 'admin.seller.transactions-withdraw',
+        'active' => 'admin.seller.transactions-withdraw',
         'permissions' => ['Dashboard' => ['view']],
         'sub_menu' => [],
         'sub_title' => $pending_withdraw_count
     ],
     [
-        'name' => 'Quản lý thông báo',
+        'name' => 'Xử lý khiếu nại',
+        'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-ticket"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 5l0 2" /><path d="M15 11l0 2" /><path d="M15 17l0 2" /><path d="M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-3a2 2 0 0 0 0 -4v-3a2 2 0 0 1 2 -2" /></svg>',
+        'route' => 'admin.tickets.index',
+        'active' => 'admin.tickets.index',
+        'permissions' => ['Dashboard' => ['view']],
+        'sub_menu' => [],
+        'sub_title' => $pending_ticket
+    ],
+    [
+        'name' => 'Quản lý danh mục',
+        'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-category-plus"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 4h6v6h-6v-6" /><path d="M14 4h6v6h-6v-6" /><path d="M4 14h6v6h-6v-6" /><path d="M14 17h6m-3 -3v6" /></svg>',
+        'route' => 'admin.category.index',
+        'active' => 'admin.category.index',
+        'permissions' => ['Dashboard' => ['view']],
+        'sub_menu' => []
+    ],
+    [
+        'name' => 'Quản lý banner',
+        'icon' => '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-photo"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 8h.01" /><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12" /><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5" /><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3" /></svg>',
+        'route' => 'admin.banner.index',
+        'active' => 'admin.banner.index',
+        'permissions' => ['Dashboard' => ['view']],
+        'sub_menu' => []
+    ],
+    [
+        'name' => 'Gửi thông báo',
         'icon' => '<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-bell-ringing" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M10 5a2 2 0 0 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /><path d="M9 17v1a3 3 0 0 0 6 0v-1" /><path d="M21 6.727a11.05 11.05 0 0 0 -2.794 -3.727" /><path d="M3 6.727a11.05 11.05 0 0 1 2.792 -3.727" /></svg>',
         'route' => 'admin.alerts.index',
         'active' => 'admin.alerts.index',

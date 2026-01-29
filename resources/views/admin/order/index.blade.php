@@ -10,57 +10,30 @@
                         Danh sách đơn hàng
                     </h2>
                 </div>
-
-                <!-- <div class="col-auto ms-auto d-print-none">
-                    <div class="btn-list">
-                        <div class="dropdown">
-                            <a href="#" class="btn dropdown-toggle btn btn-primary" data-bs-toggle="dropdown">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24"
-                                     viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none"
-                                     stroke-linecap="round" stroke-linejoin="round">
-                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-                                    <path d="M12 5l0 14"/>
-                                    <path d="M5 12l14 0"/>
-                                </svg>
-                                Đặt hàng mới
-                            </a>
-                            <div class="dropdown-menu">
-                                <span class="dropdown-header">Chọn dịch vụ</span>
-                                <a class="dropdown-item" href="{{ route('admin.orders.new', ['views']) }}">
-                                    Tăng view
-                                </a>
-                                <a class="dropdown-item" href="{{ route('admin.orders.new', ['followers']) }}">
-                                    Tăng follow
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div> -->
             </div>
         </div>
     </div>
+    
     <div class="container-xl mt-4">
         <div class="row">
             <div class="card">
                 <div class="card-body">
                     <form action="{{ route('admin.orders.index') }}" method="get">
                         <div class="row g-2 align-items-end">
-                            <div class="col-sm-6 col-md-3">
-                                @include('admin.partials.input-search-user')
-                            </div>
-                            <div class="col-sm-6 col-md-1">
+                            <div class="col-sm-6 col-md-2">
                                 <input name="filter[id]" type="text" class="form-control"
                                        placeholder="ID order" value="{{ request()->input('filter.id') }}">
                             </div>
-                            <div class="col-sm-6 col-md-2">
-                                <input name="filter[link]" type="text" class="form-control"
-                                       placeholder="Nhập link cần tìm" value="{{ request()->input('filter.link') }}">
+                            <div class="col-sm-6 col-md-3">
+                                @include('admin.partials.input-search-user')
                             </div>
-                            <div class="col-sm-6 col-md-2">
-                                <select name="filter[service]" class="form-select" id="select-service">
-                                    <option value="">Chọn dịch vụ</option>
-                                    @foreach(\App\Enums\OrderServiceEnum::items() as $service)
-                                        <option value="{{ $service['key'] }}" @selected(request()->input('filter.service') == $service['key'])>{{ $service['name'] }}
+                            <div class="col-sm-6 col-md-3">
+                                <select name="filter[category]" class="form-select" id="select-category">
+                                    <option value="">Chọn danh mục</option>
+                                    @foreach(\App\Models\Category::all() as $category)
+                                        <option value="{{ $category->id }}" 
+                                                @selected(request()->input('filter.category') == $category->id)>
+                                            {{ $category->name }}
                                         </option>
                                     @endforeach
                                 </select>
@@ -83,69 +56,116 @@
             </div>
         </div>
     </div>
+    
     <div class="page-body">
         <div class="container-xl">
             <div class="row">
                 <div class="card">
                     <div class="table-responsive">
-                        <table class="table table-vcenter card-table" style="width: 100%">
+                        <table class="table table-vcenter card-table">
                             <thead>
-                            <tr>
-                                <th>ORDER ID</th>
-                                <th>Người mua</th>
-                                <th>Người bán</th>
-                                <th>Shop bán</th>
-                                <th>Danh mục</th>
-                                <th>Sản phẩm</th>
-                                <th>Số lượng</th>
-                                <th>Giá tiền</th>
-                                <th>Thành tiền</th>
-                                <th>Trạng thái</th>
-                                <th>Ghi chú</th>
-                                <th>Thời gian tạo</th>
-                                <th>Cập nhật lần cuối</th>
-                            </tr>
+                                <tr>
+                                    <th style="width: 120px;">Đơn hàng</th>
+                                    <th style="width: 150px;">Shop bán</th>
+                                    <th style="width: 200px;">Sản phẩm</th>
+                                    <th style="width: 150px;">Giá tiền</th>
+                                    <th style="width: 120px;">Trạng thái</th>
+                                    <th style="width: 180px;">Ghi chú</th>
+                                    <th style="width: 140px;">Thời gian</th>
+                                    <th style="width: 80px;">Action</th>
+                                </tr>
                             </thead>
                             <tbody>
-                            @foreach($orders as $index =>  $order)
-                                <tr>
-                                    <td>{{ $order->id }}</td>
-                                    <td>{!!  $order->buyer->href  !!}</td>
-                                    <td>{!!  $order->seller->href  !!}</td>
-                                    <td>{!!  $order->shop->href  !!}</td>
-                                    <td>{{ $order->category->name_label }}</td>
-                                    <td>{{ $order->product->name_label }}</td>
-                                    <td>{{ $order->quantity_formatted }}</td>
-                                    <td>{{ $order->price_formatted }}</td>
-                                    <td>{{ $order->amount_formatted }}</td>
-                                    <td class="text-center">
-                                        <span class="badge bg-{{ $order->status_color }}">{{ $order->status_text }}</span>
-                                    </td>
-                                    <td>{{ $order->note }}</td>
-                                    <td>{{ $order->created_at_formatted }}</td>
-                                    <td>{{ $order->updated_at_formatted }}</td>
-                                    <td>
-                                        <a class="btn btn-sm btn-indigo show-detail-order" data-bs-toggle="offcanvas"
-                                           href="#offcanvasEnd"
-                                           role="button" aria-controls="offcanvasEnd">
-                                            <svg xmlns="http://www.w3.org/2000/svg"
-                                                 class="icon icon-tabler icon-tabler-id" width="24" height="24"
-                                                 viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-                                                 fill="none"
-                                                 stroke-linecap="round" stroke-linejoin="round">
-                                                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                                                <path
-                                                        d="M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z"></path>
-                                                <path d="M9 10m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"></path>
-                                                <path d="M15 8l2 0"></path>
-                                                <path d="M15 12l2 0"></path>
-                                                <path d="M7 16l10 0"></path>
-                                            </svg>
-                                            Chi tiết
-                                        </a>
-                                    </td>
-                                </tr>
-                            @endforeach
+                                @foreach($orders as $order)
+                                    <tr>
+                                        <!-- Cột Đơn hàng -->
+                                        <td class="text-nowrap">
+                                            <div class="fw-bold text-primary">#{{ $order->id }}</div>
+                                            <div class="text-muted small">{!! $order->buyer->href !!}</div>
+                                        </td>
+                                        
+                                        <!-- Cột Shop bán -->
+                                        <td class="text-nowrap">
+                                            <div class="fw-bold">{!! $order->shop->href !!}</div>
+                                            <div class="text-muted small">{!! $order->seller->href !!}</div>
+                                        </td>
+                                        
+                                        <!-- Cột Sản phẩm -->
+                                        <td>
+                                            <div class="fw-bold">{!! $order->product->href !!}</div>
+                                            <div class="text-muted small">
+                                                <span class="badge bg-azure-lt">{{ $order->category->name_label }}</span>
+                                            </div>
+                                        </td>
+                                        
+                                        <!-- Cột Giá tiền -->
+                                        <td class="text-nowrap">
+                                            <div class="text-muted small">
+                                                {{ $order->quantity_formatted }} × {{ $order->price_formatted }}
+                                            </div>
+                                            <div class="fw-bold text-primary">{{ $order->amount_formatted }}</div>
+                                        </td>
+                                        
+                                        <!-- Cột Trạng thái -->
+                                        <td class="text-center">
+                                            <div class="mb-1">
+                                                <span class="badge bg-{{ $order->status_color }}">{{ $order->status_text }}</span>
+                                            </div>
+                                            @if($order->tickets()->where('status', 'pending')->exists())
+                                                <div>
+                                                    <span class="badge bg-danger">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                                                            <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                                            <path d="M5 14h14l-4.5 -4.5l4.5 -4.5h-14v16" />
+                                                        </svg>
+                                                        Khiếu nại
+                                                    </span>
+                                                </div>
+                                            @endif
+                                        </td>
+                                        
+                                        <!-- Cột Ghi chú -->
+                                        <td>
+                                            <div class="text-truncate" style="max-width: 180px;" title="{{ $order->note }}">
+                                                {{ $order->note ?: '—' }}
+                                            </div>
+                                        </td>
+                                        
+                                        <!-- Cột Thời gian -->
+                                        <td class="text-nowrap text-muted small">
+                                            <div class="mb-1">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                                    <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z" />
+                                                    <path d="M16 3v4" />
+                                                    <path d="M8 3v4" />
+                                                    <path d="M4 11h16" />
+                                                </svg>
+                                                {{ $order->created_at->format('d/m/Y H:i') }}
+                                            </div>
+                                            <div class="text-muted">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
+                                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                                    <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+                                                    <path d="M12 7l0 5l3 3" />
+                                                </svg>
+                                                {{ $order->updated_at->format('d/m/Y H:i') }}
+                                            </div>
+                                        </td>
+                                        
+                                        <!-- Action -->
+                                        <td class="text-center">
+                                            <a href="{{ route('admin.orders.show', $order->id) }}" class="btn btn-sm btn-indigo">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
+                                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                                    <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+                                                    <path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" />
+                                                </svg>
+                                                Chi tiết
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
                             </tbody>
                         </table>
                     </div>
@@ -156,6 +176,7 @@
             </div>
         </div>
     </div>
+    
     <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasEnd" aria-labelledby="offcanvasEndLabel">
         <div class="offcanvas-header">
             <h2 class="offcanvas-title" id="offcanvasEndLabel">Chi tiết đơn hàng</h2>
@@ -174,7 +195,19 @@
 
 @push('styles')
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <style>
+        .table td {
+            vertical-align: middle;
+        }
+        .text-truncate {
+            display: inline-block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
 @endpush
+
 @push('scripts')
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script>
@@ -186,18 +219,15 @@
             document.execCommand("copy");
             document.body.removeChild(aux);
         }
-        // $(document).ready(function() {
-        //     $('#select-states').select2();
-        //     $('#select-service').select2();
-        // });
+        
         $(document).ready(function () {
             $('#select-states').select2({
-                placeholder: '{{ __('filter.select_status') }}'
+                placeholder: 'Chọn trạng thái'
             });
-            $('#select-service').select2({
-                placeholder: '{{ __('order.select-service') }}'
+            
+            $('#select-category').select2({
+                placeholder: 'Chọn danh mục'
             });
-
 
             $('body').on('click', '.copy-text-2', function () {
                 copyToClipboard2($(this).data('content'));
@@ -208,16 +238,6 @@
                 });
             });
         });
-        $(document).on('click', '.show-detail-order', function (e) {
-            e.preventDefault();
-            let order_id = $(this).closest('tr').find('td:first').text();
-            $.ajax({
-                url: '/orders/' + order_id,
-                method: 'get',
-                success: function (response) {
-                    $('#detail-order').html(response);
-                }
-            })
-        })
+        
     </script>
 @endpush

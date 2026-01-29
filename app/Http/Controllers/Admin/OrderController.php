@@ -19,24 +19,37 @@ class OrderController extends Controller
     {
         $orders = Order::orderBy('id', 'desc');
         $filter = $request->get('filter', []);
+        
         $orders->when(isset($filter['id']) && $filter['id'] !== null, function ($query) use ($filter) {
             return $query->where('id', $filter['id']);
         })->when(isset($filter['status']) && $filter['status'] !== null, function ($query) use ($filter) {
             return $query->whereIn('status', $filter['status']);
-        })->when(isset($filter['service']) && $filter['service'] !== null, function ($query) use ($filter) {
-            return $query->where('service', $filter['service']);
+        })->when(isset($filter['category']) && $filter['category'] !== null, function ($query) use ($filter) {
+            return $query->where('category_id', $filter['category']);
         })->when(isset($filter['user_id']) && $filter['user_id'] !== null, function ($query) use ($filter) {
             return $query->where('user_id', $filter['user_id']);
+        })->when(isset($filter['link']) && $filter['link'] !== null, function ($query) use ($filter) {
+            return $query->where('link', 'like', '%' . $filter['link'] . '%');
         });
+        
         $orders = $orders->paginate(20);
-
+        
         return view('admin.order.index', compact('orders'));
     }
 
     public function show($id)
     {
-        $order = Order::findOrFail($id);
-        return view('admin.order.show', compact('order'))->render();
-
+        $order = Order::with([
+            'buyer', 
+            'seller', 
+            'shop', 
+            'product', 
+            'category', 
+            'productItems', 
+            'review',
+            'tickets'
+        ])->findOrFail($id);
+        
+        return view('admin.order.show', compact('order'));
     }
 }

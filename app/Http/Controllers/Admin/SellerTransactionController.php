@@ -35,34 +35,71 @@ class SellerTransactionController extends Controller
         return view('admin.seller.transactions-withdraw', compact('transactions'));
     }
 
-    public function updateStatus($id, $status)
+    public function updateStatus(Request $request, $id)
     {
         try {
+            $request->validate([
+                'status' => 'required|in:' . SellerTransaction::$STATUS_SUCCESS . ',' . SellerTransaction::$STATUS_CANCEL
+            ]);
+            
             DB::beginTransaction();
+            
             $admin_id = auth()->guard('admin')->user()->id;
-            $transaction = SellerTransaction::where('id', $id)->where('transaction_type', SellerTransaction::TYPE_WITHDRAW)->firstOrFail();
-            if ($transaction->status == SellerTransaction::STATUS_PENDING) {
-                $transaction->status = $status;
-                if ($status == SellerTransaction::STATUS_CANCEL) {
-                    $transaction->user->sellerWallet->balance += $transaction->amount;
-                    $transaction->user->sellerWallet->save();
-                    $transaction->user->notify(new GeneralNotification("Lệnh rút tiền #{$transaction->id} của bạn đã bị hủy. Số tiền: {$transaction->amount_formatted} đã được hoàn trả vào tài khoản của bạn.", "Lệnh rút tiền #{$transaction->id} của bạn đã bị hủy. Số tiền: {$transaction->amount_formatted} đã được hoàn trả vào tài khoản của bạn.", 'error'));
-                    CommonHelper::flashSuccess("Hủy lệnh rút tiền #{$transaction->id} thành công");
-                } else {
-                    $title_notification = "Lệnh rut tiền #{$transaction->id} của bạn đã được phê duyệt. Số tiền: {$transaction->amount_formatted} đã được chuyển vào tài khoản của bạn.";
-                    $transaction->user->notify(new GeneralNotification($title_notification, $title_notification, 'success'));
-                    CommonHelper::flashSuccess("Phê duyệt lệnh rút tiền #{$transaction->id} thành công");
-                }
+            $status = $request->status;
+            
+            $transaction = SellerTransaction::where('id', $id)
+                ->where('transaction_type', SellerTransaction::TYPE_WITHDRAW)
+                ->firstOrFail();
+            
+            // ✅ Kiểm tra status trước
+            if ($transaction->status != SellerTransaction::$STATUS_PENDING) {
+                CommonHelper::flashError("Lệnh rút tiền #{$transaction->id} đã được xử lý trước đó");
+                return redirect()->back();
             }
-            $transaction->updated_by = $admin_id;
+            
+            $transaction->status = $status;
+            $transaction->approver_id = $admin_id;
+            
+            if ($status == SellerTransaction::$STATUS_CANCEL) {
+                // Hoàn tiền về ví seller
+                $walletSeller = $transaction->user->shop->walletSeller;
+                
+                if (!$walletSeller) {
+                    throw new \Exception("Không tìm thấy ví seller");
+                }
+                
+                $walletSeller->balance += $transaction->amount;
+                $walletSeller->save();
+                
+                $transaction->user->notify(new GeneralNotification(
+                    "Lệnh rút tiền #{$transaction->id} của bạn đã bị hủy. Số tiền: {$transaction->amount_formatted} đã được hoàn trả vào tài khoản của bạn.", 
+                    "Lệnh rút tiền #{$transaction->id} của bạn đã bị hủy. Số tiền: {$transaction->amount_formatted} đã được hoàn trả vào tài khoản của bạn.", 
+                    'error'
+                ));
+                
+                CommonHelper::flashSuccess("Hủy lệnh rút tiền #{$transaction->id} thành công");
+                
+            } elseif ($status == SellerTransaction::$STATUS_SUCCESS) {
+                $title_notification = "Lệnh rút tiền #{$transaction->id} của bạn đã được phê duyệt. Số tiền: {$transaction->amount_formatted} đã được chuyển vào tài khoản của bạn.";
+                
+                $transaction->user->notify(new GeneralNotification(
+                    $title_notification, 
+                    $title_notification, 
+                    'success'
+                ));
+                
+                CommonHelper::flashSuccess("Phê duyệt lệnh rút tiền #{$transaction->id} thành công");
+            }
+            
             $transaction->save();
             DB::commit();
-            CommonHelper::flashError("Lệnh rút tiền #{$transaction->id} đã được phê duyệt hoặc đã bị hủy");
+            
             return redirect()->back();
+            
         } catch (\Exception $e) {
             DB::rollBack();
             captureException($e);
-            CommonHelper::flashError("Có lỗi xảy ra " . $e->getMessage());
+            CommonHelper::flashError("Có lỗi xảy ra: " . $e->getMessage());
             return redirect()->back();
         }
     }

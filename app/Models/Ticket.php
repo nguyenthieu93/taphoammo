@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Enums\OrderStatusEnum;
 use Illuminate\Database\Eloquent\Model;
 use Carbon\Carbon;
 
@@ -94,7 +95,7 @@ class Ticket extends Model
         
         $this->update([
             'replies' => $replies,
-            'status' => $userType === 'admin' ? 'completed' : 'pending',
+            //'status' => $userType === 'admin' ? 'completed' : 'pending',
         ]);
     }
 
@@ -128,18 +129,20 @@ class Ticket extends Model
             }
             
             // Xác định tên hiển thị
-            $displayName = 'Người dùng đã xóa';
+            
             if ($user) {
                 if ($actualUserType === 'seller' && $user->shop) {
                     // Seller của ticket này → hiển thị tên shop
                     $displayName = $user->shop->name;
                 } elseif ($actualUserType === 'admin') {
                     // Admin
-                    $displayName = $user->name;
+                    $displayName = 'Quản trị viên';
                 } else {
                     // Buyer (kể cả khi họ có role seller ở nơi khác)
                     $displayName = $user->name;
                 }
+            } else {
+                $displayName = 'Quản trị viên';
             }
             
             return [
@@ -175,5 +178,13 @@ class Ticket extends Model
         if ($reason) {
             $this->addReply($userId, 'seller', '🔔 Đã yêu cầu Admin hỗ trợ. Lý do: ' . $reason);
         }
+    }
+
+    public static function getPendingTicket()
+    {
+        $count = self::where('status', OrderStatusEnum::PENDING)
+                    ->count();
+
+        return $count;
     }
 }

@@ -1,24 +1,26 @@
 @extends('seller.layout')
 @section('title', 'Ticket #'.$ticket->id)
 @section('body')
+@php
+    $createdAt = $ticket->created_at;
+    $deadline = $createdAt->copy()->addHours(24);
+    $now = now();
+    $hoursLeft = $now->diffInHours($deadline, false);
+    $minutesLeft = $now->diffInMinutes($deadline, false) % 60;
+    
+    // Xác định mức độ cấp bách
+    $isUrgent = $hoursLeft < 6;
+    $isCritical = $hoursLeft < 2;
+@endphp
 <div class="container-xl mt-3">
     <div class="page-header d-print-none">
         <div class="row g-2 align-items-center">
             <div class="col">
-                <div class="page-pretitle">Quản lý khiếu nại</div>
                 <h2 class="page-title">
                     Ticket #{{ $ticket->id }}
                 </h2>
             </div>
-            <div class="mb-3 d-flex justify-content-between align-items-center">
-                <a href="{{ route('user.seller.tickets.index') }}" class="btn btn-secondary">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
-                        <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-                        <path d="M9 11l-4 4l4 4m-4 -4h11a4 4 0 0 0 0 -8h-1" />
-                    </svg>
-                    Quay lại danh sách
-                </a>
-                
+            <div class="col-auto ms-auto d-print-none">
                 @if($ticket->status !== 'cancel')
                     <form id="cancel-ticket-{{ $ticket->id }}" action="{{ route('user.ticket.cancel', $ticket) }}" method="POST">
                         @csrf
@@ -49,31 +51,44 @@
             </div>
         </div>
     </div>
-
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show mt-3">
-            <svg xmlns="http://www.w3.org/2000/svg" class="icon alert-icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
-                <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-                <path d="M5 12l5 5l10 -10"/>
-            </svg>
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    {{-- Include flash messages --}}
+    @include('shared.flash-message')
+    @if($ticket->status === 'pending' && $ticket->order)
+        <div class="alert {{ $isCritical ? 'alert-danger' : ($isUrgent ? 'alert-warning' : 'alert-info') }} alert-dismissible fade show mt-3">
+            <div class="d-flex align-items-start">
+                <div class="flex-fill">
+                    <h4 class="alert-title mb-2">
+                        @if($isCritical)
+                            ⚠️ Khẩn cấp: Thời hạn xử lý sắp hết!
+                        @elseif($isUrgent)
+                            ⏰ Lưu ý: Còn ít thời gian xử lý
+                        @else
+                            📢 Thông báo thời hạn xử lý
+                        @endif
+                    </h4>
+                    <p class="mb-2">
+                        <strong>Thời gian còn lại: 
+                            @if($hoursLeft > 0)
+                                <span class="countdown-display text-{{ $isCritical ? 'danger' : ($isUrgent ? 'warning' : 'primary') }}">
+                                    {{ $hoursLeft }} giờ {{ $minutesLeft }} phút
+                                </span>
+                            @elseif($minutesLeft > 0)
+                                <span class="countdown-display text-danger">{{ $minutesLeft }} phút</span>
+                            @else
+                                <span class="text-danger">Đã hết hạn</span>
+                            @endif
+                        </strong>
+                    </p>
+                    <p class="mb-0">
+                        Nếu bạn không thao tác <strong>"Chấp nhận khiếu nại"</strong> hoặc <strong>"Yêu cầu Admin hỗ trợ"</strong> trong 24h kể từ khi khiếu nại được tạo 
+                        <small class="text-muted">({{ $createdAt->format('d/m/Y H:i') }})</small>, 
+                        hệ thống sẽ <strong class="text-danger">tự động hoàn tiền</strong> cho người mua.
+                    </p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
         </div>
     @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show mt-3">
-            <svg xmlns="http://www.w3.org/2000/svg" class="icon alert-icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
-                <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-                <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>
-                <path d="M12 9v4"/>
-                <path d="M12 16v.01"/>
-            </svg>
-            {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-
     <div class="row row-cards mt-3">
         <!-- Cột trái - Thông tin ticket -->
         <div class="col-lg-8">
@@ -275,17 +290,30 @@
                                     Gửi phản hồi
                                 </button>
 
-                                @if(!$ticket->escalated)
-                                <button type="button" class="btn btn-outline-danger btn-escalate" data-ticket-id="{{ $ticket->id }}">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
-                                        <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-                                        <path d="M12 9v4"/>
-                                        <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/>
-                                        <path d="M12 16h.01"/>
-                                    </svg>
-                                    Yêu cầu Admin hỗ trợ
-                                </button>
+                                <div class="d-flex gap-2">
+                                @if($ticket->order && $ticket->status === 'pending')
+                                    <!-- ✅ NÚT CHẤP NHẬN KHIẾU NẠI -->
+                                    <button type="button" class="btn btn-success btn-accept-complaint" data-ticket-id="{{ $ticket->id }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
+                                            <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                            <path d="M5 12l5 5l10 -10"/>
+                                        </svg>
+                                        Chấp nhận khiếu nại
+                                    </button>
                                 @endif
+
+                                @if(!$ticket->escalated)
+                                    <button type="button" class="btn btn-outline-danger btn-escalate" data-ticket-id="{{ $ticket->id }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none">
+                                            <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                            <path d="M12 9v4"/>
+                                            <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/>
+                                            <path d="M12 16h.01"/>
+                                        </svg>
+                                        Yêu cầu Admin hỗ trợ
+                                    </button>
+                                @endif
+                                </div>
                             </div>
                         </form>
                     @else
@@ -339,12 +367,13 @@
                 </div>
                 <div class="card-body">
                     <ol class="list ps-3 mb-0">
-                        <li class="mb-2">Đọc kỹ nội dung khiếu nại của khách hàng</li>
-                        <li class="mb-2">Kiểm tra thông tin đơn hàng liên quan</li>
-                        <li class="mb-2">Trả lời lịch sự, chuyên nghiệp</li>
-                        <li class="mb-2">Đưa ra phương án giải quyết phù hợp</li>
-                        <li class="mb-2">Nếu không giải quyết được, yêu cầu Admin hỗ trợ</li>
-                        <li class="mb-0">Người tạo ticket mới có quyền đóng ticket</li>
+                        <li class="mb-2">Đọc kỹ nội dung khiếu nại của khách hàng.</li>
+                        <li class="mb-2">Kiểm tra thông tin đơn hàng liên quan.</li>
+                        <li class="mb-2">Trả lời lịch sự, chuyên nghiệp.</li>
+                        <li class="mb-2">Đưa ra phương án giải quyết phù hợp.</li>
+                        <li class="mb-2">Nếu khiếu nại hợp lý, hãy bấm Chấp nhận khiếu nại.</li>
+                        <li class="mb-2">Nếu không giải quyết được, yêu cầu Admin hỗ trợ.</li>
+                        <li class="mb-0">Người tạo ticket mới có quyền đóng ticket.</li>
                     </ol>
                 </div>
             </div>
@@ -438,6 +467,50 @@ $(document).ready(function () {
                         });
                     }
                 });
+            }
+        });
+    });
+});
+// ✅ Chấp nhận khiếu nại
+$(document).ready(function() {
+    $('.btn-accept-complaint').on('click', function(e) {
+        e.preventDefault();
+        
+        let ticketId = $(this).data('ticket-id');
+        let button = $(this);
+        
+        Swal.fire({
+            title: 'Chấp nhận khiếu nại?',
+            html: `
+                <p class="mb-2">Bạn xác nhận chấp nhận khiếu nại này?</p>
+                <div class="alert alert-warning">
+                    <strong>Lưu ý:</strong>
+                    <ul class="mb-0 text-start">
+                        <li>Tiền sẽ được hoàn lại cho khách hàng</li>
+                        <li>Số lượt bán và kho hàng sẽ được cập nhật</li>
+                        <li>Hành động này không thể hoàn tác</li>
+                    </ul>
+                </div>
+            `,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#2fb344',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Xác nhận chấp nhận',
+            cancelButtonText: 'Hủy',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                button.prop('disabled', true);
+                button.html('<span class="spinner-border spinner-border-sm me-1"></span>Đang xử lý...');
+                
+                // Tạo form và submit
+                let form = $('<form>', {
+                    'method': 'POST',
+                    'action': '{{ route("user.seller.tickets.completed", ":id") }}'.replace(':id', ticketId)
+                });
+                
+                form.append('{{ csrf_field() }}');
+                form.appendTo('body').submit();
             }
         });
     });

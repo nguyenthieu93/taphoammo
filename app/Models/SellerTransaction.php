@@ -90,7 +90,7 @@ class SellerTransaction extends Model
     public function getStatusColorAttribute(): string
     {
         return match ((int)$this->status) {
-            self::$STATUS_PENDING => 'warning',
+            self::$STATUS_PENDING => 'primary',
             self::$STATUS_SUCCESS => 'success',
             self::$STATUS_CANCEL => 'danger',
             default => 'Unknown',

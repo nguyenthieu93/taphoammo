@@ -36,7 +36,7 @@
                             </select>
                         </div>
                         
-                        <div class="col-md-2">
+                        <div class="col-md-3">
                             <label class="form-label">Danh mục</label>
                             <select name="category" class="form-select">
                                 <option value="">Tất cả</option>
@@ -52,8 +52,8 @@
                             <label class="form-label">Yêu cầu hỗ trợ</label>
                             <select name="escalated" class="form-select">
                                 <option value="">Tất cả</option>
-                                <option value="yes" {{ request('escalated') == 'yes' ? 'selected' : '' }}>Có</option>
-                                <option value="no" {{ request('escalated') == 'no' ? 'selected' : '' }}>Không</option>
+                                <option value="1" {{ request('escalated') == '1' ? 'selected' : '' }}>Có</option>
+                                <option value="0" {{ request('escalated') == '0' ? 'selected' : '' }}>Không</option>
                             </select>
                         </div>
                         
@@ -62,13 +62,6 @@
                             <input type="text" name="order_id" class="form-control" 
                                    placeholder="Nhập mã đơn" 
                                    value="{{ request('order_id') }}">
-                        </div>
-
-                        <div class="col-md-3">
-                            <label class="form-label">Tìm kiếm</label>
-                            <input type="text" name="search" class="form-control" 
-                                   placeholder="Tiêu đề, nội dung, tên user..." 
-                                   value="{{ request('search') }}">
                         </div>
                         
                         <div class="col-md-1 d-flex align-items-end">
@@ -112,24 +105,16 @@
                             </thead>
                             <tbody>
                                 @foreach($tickets as $ticket)
-                                    <tr>
+                                <tr class="{{ $ticket->status == 'cancel' ? 'bg-red-lt' : ($ticket->status == 'completed' ? 'bg-green-lt' : 'bg-primary-lt') }}">
                                         <td data-label="Ticket">
                                             <div class="font-weight-medium">#{{ $ticket->id }}</div>
                                             <div class="text-secondary small">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
-                                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
-                                                    <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>
-                                                    <path d="M12 7v5l3 3"/>
-                                                </svg>
-                                                {{ $ticket->created_at->format('d/m/Y H:i') }}
+                                                {{ $ticket->created_at->format('H:i d/m/Y') }}
                                             </div>
                                         </td>
                                         <td data-label="Người dùng">
                                             <div class="d-flex py-1 align-items-center">
                                                 @if($ticket->user)
-                                                    <span class="avatar me-2">
-                                                        {{ strtoupper(substr($ticket->user->name, 0, 2)) }}
-                                                    </span>
                                                     <div class="flex-fill">
                                                         <div class="font-weight-medium">{{ $ticket->user->name }}</div>
                                                         <div class="text-secondary">
@@ -171,11 +156,9 @@
                                         <td class="text-secondary" data-label="Trạng thái">
                                             @php
                                                 $statusColors = [
-                                                    'open' => 'yellow',
-                                                    'in_progress' => 'blue',
-                                                    'pending' => 'orange',
+                                                    'pending' => 'primary',
                                                     'completed' => 'green',
-                                                    'cancel' => 'secondary',
+                                                    'cancel' => 'danger',
                                                 ];
                                                 $color = $statusColors[$ticket->status] ?? 'secondary';
                                             @endphp
@@ -195,7 +178,7 @@
                                         </td>
                                         <td>
                                             <div class="btn-list flex-nowrap">
-                                                <a href="{{ route('admin.tickets.show', $ticket->id) }}" class="btn btn-sm">
+                                                <a href="{{ route('admin.tickets.show', $ticket->id) }}" class="btn btn-primary btn-sm">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon">
                                                         <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
                                                         <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />

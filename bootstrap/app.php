@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
+            'admin_domain_check' => \App\Http\Middleware\EnsureAdminDomain::class,
             'user' => \App\Http\Middleware\UserMiddleware::class,
             'set-locale' => \App\Http\Middleware\SetLocale::class,
             'two-factor-auth' => \App\Http\Middleware\TwoFactorAuth::class,

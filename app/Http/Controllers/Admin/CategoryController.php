@@ -6,17 +6,10 @@ use App\Helpers\CommonHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
-use function Sentry\captureException;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Support\Arr;
+use function Sentry\captureException;
 
 class CategoryController extends Controller
 {
@@ -30,25 +23,25 @@ class CategoryController extends Controller
         'buy-card' => 'Buy Card',
         'seller-card' => 'Seller Card',
     ];
+
     public function index()
     {
-
-        $getCate = Category::orderBy('created_at', 'desc')->select('id', 'name', 'alias')->get();
-        $today = Carbon::today();
-        $yesterday = Carbon::yesterday();
-        return view('admin.category.index', compact('getCate'));
+        $categories = Category::orderBy('created_at', 'desc')
+            ->paginate(20);
+        
+        $typeCategories = self::TYPE_CATEGORIES;
+        
+        return view('admin.category.index', compact('categories', 'typeCategories'));
     }
 
-
-    public function addCategory(Request $request)
+    public function create()
     {
-        $type_category = self::TYPE_CATEGORIES;
-        return view('admin.category.add-category', compact('type_category'));
+        $typeCategories = self::TYPE_CATEGORIES;
+        return view('admin.category.create', compact('typeCategories'));
     }
 
-    public function storeCategory(Request $request)
+    public function store(Request $request)
     {
-        // Validation
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'type' => 'required|in:' . implode(',', array_keys(self::TYPE_CATEGORIES)),
@@ -74,17 +67,17 @@ class CategoryController extends Controller
 
             Category::create([
                 'name' => $request->name,
-                'alias' => Str::slug($request->alias), // Tự động chuyển thành slug
+                'alias' => Str::slug($request->alias),
                 'type' => $request->type,
             ]);
 
-            // Clear cache menu khi thêm category mới
+            // Clear cache
             \Cache::forget("categories_{$request->type}");
 
             DB::commit();
 
             CommonHelper::flashSuccess('Thêm danh mục thành công!');
-            return redirect()->route('admin.category.index'); // Redirect về danh sách
+            return redirect()->route('admin.category.index');
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -99,105 +92,102 @@ class CategoryController extends Controller
         }
     }
 
-    public function editCategory(Request $request, $id)
+    public function edit($id)
     {
-        //echo 'a'; die;
-        $currentCate = Categorys::findOrFail($id);
-        $getCate = Categorys::orderBy('created_at', 'desc')->where('id_parent', 0)->select('id', 'name')->get();
-
-        return view('admin.blog.edit-category', compact('getCate','currentCate'));
+        $category = Category::findOrFail($id);
+        $typeCategories = self::TYPE_CATEGORIES;
+        
+        return view('admin.category.edit', compact('category', 'typeCategories'));
     }
 
-    public function updateCategory(Request $request, $id) 
+    public function update(Request $request, $id) 
     {
-        // dd($request->all());die;
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
-            'description' => 'required|string|max:300',
-            'title' => 'required',
-            'alias' => 'required|max:255|unique:categorys,alias,' . $id,
+            'type' => 'required|in:' . implode(',', array_keys(self::TYPE_CATEGORIES)),
+            'alias' => 'required|string|max:255|unique:categories,alias,' . $id . '|regex:/^[a-z0-9-]+$/',
+        ], [
+            'name.required' => 'Tên danh mục không được để trống',
+            'name.max' => 'Tên danh mục không được vượt quá 255 ký tự',
+            'type.required' => 'Vui lòng chọn loại danh mục',
+            'type.in' => 'Loại danh mục không hợp lệ',
+            'alias.required' => 'Alias không được để trống',
+            'alias.unique' => 'Alias này đã tồn tại',
+            'alias.regex' => 'Alias chỉ được chứa chữ thường, số và dấu gạch ngang',
         ]);
 
         if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator->errors())->withInput();
+            return redirect()->back()
+                ->withErrors($validator)
+                ->withInput();
         }
 
-        // xử lí image
-        if($request->on_save_img == 1) {
-            $uniqueId = now()->timestamp;
-            $imageUrl = $request->input('image');
-            $extension = pathinfo($imageUrl, PATHINFO_EXTENSION);
-            $filename = $request->alias . '.'.strtolower($extension);
-            $path_save = public_path('uploads/thumbnail/c');
-            $path_image = $path_save.'/'.$filename;
-            $end_image = '/uploads/thumbnail/c/'.$filename;
-            if(!file_exists($path_save)) {
-                mkdir($path_save, 0755, true);
-            }
-            $client = new Client(['timeout' => 120]);
-            $response = $client->get($imageUrl);
-            $imageContents = $response->getBody()->getContents();
-            file_put_contents($path_image, $imageContents);
-        } else {
-            $end_image = $request->image;
-        }
-        // xử lý ảnh content
-        if($request->save_img_post == 1) {
-            $content = $request->input('content');
-            $imageUrls = $this->extractImageUrls($content);
-            $savedPaths = $this->saveImagesFromUrls($imageUrls);
-                if($savedPaths) {
-                    $newContent = str_replace($imageUrls, $savedPaths, $content);
-                    $newContent = $this->regexContent($newContent, $request->name);
-                } else {
-                    $newContent = $request->content;
-                }
-        } else {
-            $newContent = $request->content;
-        }
-        $data = [
-            'name' => $request->name,
-            'title' => $request->title ?? '',
-            'heading' => $request->heading ?? '',
-            'alias' => $request->alias ?? '',
-            'description' => $request->description ?? '',
-            'content' => $newContent,
-            'image' => $end_image,
-            'id_parent' => $request->id_parent,
-            'type' => $request->type,
-    'created_at' => DB::raw('created_at'),
-        ];
-        // dd($data);
-        // die;
         try {
             DB::beginTransaction();
-            $post = Categorys::where('id', $id)->update($data);
+
+            $category = Category::findOrFail($id);
+            
+            $category->update([
+                'name' => $request->name,
+                'alias' => Str::slug($request->alias),
+                'type' => $request->type,
+            ]);
+
+            // Clear cache
+            \Cache::forget("categories_{$request->type}");
+            \Cache::forget("categories_{$category->getOriginal('type')}");
+
             DB::commit();
-            return redirect()->back()->with('success', __('message.general.update-cate-success'));
+
+            CommonHelper::flashSuccess('Cập nhật danh mục thành công!');
+            return redirect()->route('admin.category.index');
+
         } catch (\Exception $e) {
             DB::rollBack();
-            captureException($e);
-            return redirect()->back()->withErrors(['email' => __('message.general.occurred-error')]);
+            \Log::error('Error updating category: ' . $e->getMessage());
+            
+            if (function_exists('captureException')) {
+                captureException($e);
+            }
+
+            CommonHelper::flashError('Có lỗi xảy ra. Vui lòng thử lại!');
+            return redirect()->back()->withInput();
         }
     }
 
-
-    public function desCategory($id)
+    public function destroy($id)
     {
-        $category = Categorys::findOrFail($id);
-        $image = public_path($category->image);
-        if(file_exists($image))
-        {
-            unlink($image);
-        }
-        $getImageContent = $this->extractImageUrls($category->content);
-        if($getImageContent) {
-            $deleteFilesSuccess = $this->removeImagesFromUrls($getImageContent);
-        }
+        try {
+            DB::beginTransaction();
+
+            $category = Category::findOrFail($id);
+            
+            // Kiểm tra xem có sản phẩm nào đang dùng category này không
+            if ($category->products()->count() > 0) {
+                CommonHelper::flashError('Không thể xóa danh mục này vì đang có sản phẩm sử dụng!');
+                return redirect()->back();
+            }
+
+            // Clear cache
+            \Cache::forget("categories_{$category->type}");
+            
             $category->delete();
-        CommonHelper::flashSuccess('Đã xoá chuyên mục');
-            return redirect()->route('admin.blog.index');
 
+            DB::commit();
+
+            CommonHelper::flashSuccess('Đã xóa danh mục thành công!');
+            return redirect()->route('admin.category.index');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('Error deleting category: ' . $e->getMessage());
+            
+            if (function_exists('captureException')) {
+                captureException($e);
+            }
+
+            CommonHelper::flashError('Có lỗi xảy ra. Vui lòng thử lại!');
+            return redirect()->back();
+        }
     }
-
 }

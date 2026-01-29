@@ -8,13 +8,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'name',
         'alias',
         'type',
     ];
 
-
+    protected $appends = [
+        'name_label',
+        'href'
+    ];
 
     public function products(): HasMany
     {
@@ -40,5 +45,21 @@ class Category extends Model
                 'name' => $category->name,
             ];
         })->toArray();
+    }
+
+    // ✅ Thêm accessor
+    public function getNameLabelAttribute(): string
+    {
+        return $this->name;
+    }
+
+    public function getHrefAttribute(): string
+    {
+        // Nếu admin thì hiển thị link, nếu không thì chỉ hiển thị tên
+        if (auth()->guard('admin')->check()) {
+            return "<a href='" . route('admin.categories.show', $this->id) . "'>{$this->name}</a>";
+        }
+        
+        return $this->name;
     }
 }

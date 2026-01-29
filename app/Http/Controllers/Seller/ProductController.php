@@ -58,6 +58,7 @@ class ProductController extends Controller
     public function store(StoreProductRequest $request)
     {
         //dd($request->all());
+        $imagePath = null;
         try {
             DB::beginTransaction();
 
@@ -69,7 +70,6 @@ class ProductController extends Controller
             }
 
             // Xử lý upload ảnh
-            $imagePath = null;
             if ($request->hasFile('image')) {
                 $imagePath = $request->file('image')->store('products', 'public');
             }
@@ -99,6 +99,10 @@ class ProductController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
+            // Xóa ảnh đã upload nếu có lỗi xảy ra
+            if ($imagePath && Storage::disk('public')->exists($imagePath)) {
+                Storage::disk('public')->delete($imagePath);
+            }
             Log::error('Error creating product: ' . $e->getMessage());
             
             return back()->withInput()

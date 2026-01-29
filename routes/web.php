@@ -16,8 +16,28 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::domain(config('custom.admin_domain'))->name('admin.')->group(function () {
+Route::domain(config('custom.admin_domain'))->middleware(['web', 'admin_domain_check'])->name('admin.')->group(function () {
     Route::middleware('admin')->group(function () {
+
+        Route::prefix('banner')->name('banner.')->group(function () {
+            Route::get('/', [Admin\BannerController::class, 'index'])->name('index');
+            Route::post('/store', [Admin\BannerController::class, 'store'])->name('store');
+            Route::get('/{id}/edit', [Admin\BannerController::class, 'edit'])->name('edit');
+            Route::post('/{id}/update', [Admin\BannerController::class, 'update'])->name('update');
+            Route::delete('/{id}/delete', [Admin\BannerController::class, 'destroy'])->name('destroy');
+            Route::post('/{id}/toggle-status', [Admin\BannerController::class, 'toggleStatus'])->name('toggle-status');
+            Route::post('/{id}/update-sort', [Admin\BannerController::class, 'updateSort'])->name('update-sort');
+            Route::post('/batch-update-sort', [Admin\BannerController::class, 'batchUpdateSort'])->name('batch-update-sort');
+        });
+
+        Route::prefix('tickets')->name('tickets.')->group(function() {
+            Route::get('/', [Admin\TicketController::class, 'index'])->name('index');
+            Route::get('/tickets/{ticket}', [Admin\TicketController::class, 'show'])->name('show');
+            Route::post('/tickets/{ticket}/reply', [Admin\TicketController::class, 'reply'])->name('reply');
+            Route::post('/tickets/{ticket}/close', [Admin\TicketController::class, 'close'])->name('close');
+            Route::post('/{ticket}/completed', [Admin\TicketController::class, 'completed'])->name('completed');
+        });
+
         Route::prefix('alerts')->name('alerts.')->group(function () {
             Route::get('/', [Admin\AlertController::class, 'index'])->name('index');
             Route::get('/create', [Admin\AlertController::class, 'create'])->name('create');
@@ -47,9 +67,10 @@ Route::domain(config('custom.admin_domain'))->name('admin.')->group(function () 
             Route::get('/{id}/update-balance', [Admin\MemberController::class, 'updateBalance'])->name('update-balance');
         });
         
-
-        Route::get('/transactions-withdraw-seller', [Admin\SellerTransactionController::class, 'getTransactionsWithdraw'])->name('transactions-withdraw-seller');
-        Route::get('/transactions-withdraw-selller/{id}/{status}', [Admin\SellerTransactionController::class, 'updateStatus'])->name('transactions-withdraw-seller.update-status');
+        Route::prefix('seller')->name('seller.')->group(function () {
+            Route::get('/transactions', [Admin\SellerTransactionController::class, 'getTransactionsWithdraw'])->name('transactions-withdraw');
+            Route::post('/transactions/{id}/update-status', [Admin\SellerTransactionController::class, 'updateStatus'])->name('transactions.update-status');
+        });
 
         Route::prefix('wallet')->name('wallet.')->group(function () {
             Route::get('/', [Admin\WalletController::class, 'index'])->name('index');
@@ -57,18 +78,16 @@ Route::domain(config('custom.admin_domain'))->name('admin.')->group(function () 
 
         Route::prefix('orders')->name('orders.')->group(function () {
             Route::get('/', [Admin\OrderController::class, 'index'])->name('index');
+            Route::get('/{id}/show', [Admin\OrderController::class, 'show'])->name('show');
         });
         Route::prefix('shop')->name('shop.')->group(function () {
             Route::get('/', [Admin\ShopController::class, 'index'])->name('index');
+            Route::get('/{id}/detail', [Admin\ShopController::class, 'detail'])->name('detail');
+            Route::post('/{id}/status', [Admin\ShopController::class, 'updateStatus'])->name('update-status'); // ✅ Thêm route này
         });
-        Route::prefix('tickets')->name('tickets.')->group(function() {
-            Route::get('/tickets', [Admin\TicketController::class, 'index'])->name('index');
-            Route::get('/tickets/{ticket}', [Admin\TicketController::class, 'show'])->name('show');
-            Route::post('/tickets/{ticket}/reply', [Admin\TicketController::class, 'reply'])->name('reply');
-            Route::post('/tickets/{ticket}/close', [Admin\TicketController::class, 'close'])->name('close');
-            Route::post('/tickets/{ticket}/reopen', [Admin\TicketController::class, 'reopen'])->name('reopen');
-            Route::post('/tickets/{ticket}/update-status', [Admin\TicketController::class, 'updateStatus'])->name('update-status');
-            Route::post('/tickets/{ticket}/resolve-escalation', [Admin\TicketController::class, 'resolveEscalation'])->name('resolve-escalation');
+        Route::prefix('products')->name('products.')->group(function () {
+            Route::get('/', [Admin\ProductController::class, 'index'])->name('index');
+            Route::get('/{id}/show', [Admin\ProductController::class, 'show'])->name('show');
         });
     });
 
@@ -83,8 +102,12 @@ Route::domain(config('custom.admin_domain'))->name('admin.')->group(function () 
     Route::get('/login', [Admin\AuthController::class, 'login'])->name('login');
     Route::post('/login', [Admin\AuthController::class, 'posLoginWithEmail'])->name('login.post');
     Route::get('/logout', [Admin\AuthController::class, 'logout'])->name('logout');
+
+    Route::fallback(function () {
+        abort(404, 'Trang không tồn tại trong admin domain');
+    });
 });
-Route::group(['as' => 'user.'], function () {
+Route::domain(config('custom.user_domain'))->middleware(['web'])->name('user.')->group(function () {
     Route::get('lang/{lang}', [User\CommonController::class, 'changeLanguage'])->name('change-lang')->where('lang', 'vi|en');
     Route::get('/coming-soon', [User\CommonController::class, 'coming'])->name('coming-soon');
     Route::get('/privacy-policy', [User\CommonController::class, 'privacy'])->name('privacy');
@@ -158,6 +181,7 @@ Route::group(['as' => 'user.'], function () {
             Route::prefix('tickets')->name('tickets.')->group(function () {
                 Route::get('/', [Seller\TicketController::class, 'index'])->name('index');
                 Route::get('/{ticket}', [Seller\TicketController::class, 'show'])->name('show');
+                Route::post('/{ticket}/completed', [Seller\TicketController::class, 'completed'])->name('completed'); 
                 Route::post('/{ticket}/reply', [Seller\TicketController::class, 'reply'])->name('reply');
             });
             Route::get('/dashboard', [Seller\DashboardController::class, 'dashboard'])->name('dashboard')->middleware('user');

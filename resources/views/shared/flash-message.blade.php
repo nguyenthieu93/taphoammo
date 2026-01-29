@@ -2,7 +2,7 @@
     <div class="alert alert-danger">
         <ul class="list-unstyled">
             @foreach($errors->all() as $error)
-                <li>{!!  $error  !!}</li>
+                <li>{!! $error !!}</li>
             @endforeach
         </ul>
     </div>
@@ -10,6 +10,12 @@
 
 @if(session('success'))
     <div class="alert alert-success">
-        {!!  session('success')  !!}
+        {!! session('success') !!}
+    </div>
+@endif
+
+@if(session('error'))
+    <div class="alert alert-danger">
+        {!! session('error') !!}
     </div>
 @endif

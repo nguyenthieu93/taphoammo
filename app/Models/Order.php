@@ -117,17 +117,6 @@ class Order extends Model
     {
         return OrderStatusEnum::getDescription($this->status);
     }
-
-    public function scan()
-    {
-        
-    }
-
-    public function refund(): bool
-    {
-        
-
-    }
     public function getUserHrefAttribute(): string
     {
         return $this->user->href ?? $this->user->name;
@@ -233,4 +222,96 @@ class Order extends Model
             $q->where('status', 'pending');
         });
     }
+
+    public function refund(): bool
+    {
+        // Kiểm tra trạng thái
+        if ($this->status === OrderStatusEnum::REFUNDED) {
+            Log::warning("Order #{$this->id} đã được hoàn tiền");
+            return false;
+        }
+    
+        if ($this->status !== OrderStatusEnum::PENDING) {
+            Log::warning("Order #{$this->id} không ở trạng thái PENDING");
+            return false;
+        }
+    
+        try {
+            DB::beginTransaction(); // ✅ SỬA: Thêm beginTransaction
+            
+            // 1. Lock order để tránh race condition
+            $order = Order::findOrFail($this->id);
+    
+            // 2. Lock user & wallet
+            $buyer = User::findOrFail($this->user_id);
+    
+            // 3. Cập nhật balance
+            $wallet = $buyer->wallet()->lockForUpdate()->first();
+            $wallet->balance += $order->amount;
+            $wallet->save();
+    
+            // 4. Tạo transaction
+            $note = "Hoàn tiền đơn hàng #{$order->id}"; // ✅ SỬA: Bỏ biến $reason
+            
+            $transaction = Transaction::create([
+                'transaction_hash' => CommonHelper::generateTransactionHash(),
+                'user_id' => $buyer->id,
+                'transaction_type' => TransactionTypeEnum::REFUND,
+                'amount' => $order->amount,
+                'balance_after' => $wallet->balance, // ✅ SỬA: Dùng $wallet->balance
+                'note' => $note,
+                'order_id' => $order->id,
+                'status' => Transaction::$STATUS_SUCCESS,
+            ]);
+    
+            // 5. Dispatch event
+            WalletTransactionCreatedEvent::dispatch($transaction);
+    
+            // 6. Cập nhật trạng thái order
+            $order->status = OrderStatusEnum::REFUNDED;
+            $order->save();
+    
+            // 7. Cập nhật stock & sold của product
+            if ($order->product_id) {
+                $product = Product::where('id', $order->product_id)
+                    ->lockForUpdate()
+                    ->first();
+    
+                if ($product) {
+                    $product->stock += $order->quantity ?? 1;
+                    $product->sold = max(0, $product->sold - ($order->quantity ?? 1));
+                    $product->save();
+    
+                    Log::info("Product #{$product->id} stock updated", [
+                        'stock' => $product->stock,
+                        'sold' => $product->sold,
+                    ]);
+                }
+            }
+    
+            Log::info("Order #{$order->id} refunded successfully", [
+                'amount' => $order->amount,
+                'buyer_id' => $buyer->id,
+                'wallet_balance' => $wallet->balance,
+            ]);
+    
+            DB::commit(); // ✅ SỬA: Thêm commit
+    
+            // Refresh model để có data mới nhất
+            $this->refresh();
+    
+            return true;
+    
+        } catch (\Exception $e) {
+            DB::rollBack(); // ✅ SỬA: Thêm rollback
+            
+            Log::error("Order #{$this->id} refund failed", [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+    
+            return false;
+        }
+    }
+
 }

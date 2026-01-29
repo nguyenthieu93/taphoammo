@@ -85,6 +85,142 @@ class TicketController extends Controller
     }
 
     /**
+     * Chấp nhận khiếu nại và hoàn tiền cho khách hàng
+     */
+    public function completed(Ticket $ticket)
+    {
+        $seller = auth()->user();
+        
+        // Kiểm tra quyền
+        if ($ticket->order->seller_id !== $seller->id && 
+            $ticket->order->shop_id !== $seller->shop_id) {
+            return redirect()
+                ->back()
+                ->with('error', 'Bạn không có quyền thực hiện hành động này!');
+        }
+        
+        // Kiểm tra trạng thái ticket
+        if ($ticket->status === 'cancel') {
+            return redirect()
+                ->back()
+                ->with('error', 'Ticket đã đóng, không thể chấp nhận khiếu nại!');
+        }
+        
+        if ($ticket->status === 'completed') {
+            return redirect()
+                ->back()
+                ->with('error', 'Ticket đã được xử lý trước đó!');
+        }
+        
+        // Kiểm tra đơn hàng liên quan
+        if (!$ticket->order) {
+            return redirect()
+                ->back()
+                ->with('error', 'Không tìm thấy đơn hàng liên quan!');
+        }
+        
+        $order = $ticket->order;
+        
+        // Kiểm tra trạng thái đơn hàng
+        if ($order->status === OrderStatusEnum::REFUNDED) {
+            return redirect()
+                ->back()
+                ->with('error', 'Đơn hàng đã được hoàn tiền trước đó!');
+        }
+        
+        try {
+            DB::beginTransaction();
+            
+            // Lấy thông tin trước
+            $buyer = $order->user;
+            $refundAmount = $order->amount;
+            
+            // 1. Thêm reply thông báo
+            $ticket->addReply(
+                $seller->id,
+                'seller',
+                'Đã hoàn tiền ' . number_format($refundAmount, 0, ',', '.') . 'đ cho người mua.'
+            );
+            
+            // 2. Cập nhật trạng thái ticket
+            $ticket->update([
+                'status' => 'completed',
+            ]);
+            
+            // 3. Hoàn tiền vào ví người mua
+            // Lock wallet để tránh race condition
+            $wallet = $buyer->wallet()->lockForUpdate()->first();
+            if (!$wallet) {
+                throw new \Exception('Không tìm thấy ví người mua');
+            }
+            
+            $wallet->balance += $refundAmount;
+            $wallet->save();
+            
+            // 4. Ghi log giao dịch hoàn tiền
+            $transaction = Transaction::create([
+                'transaction_hash' => \App\Helpers\CommonHelper::generateTransactionHash(),
+                'user_id' => $buyer->id,
+                'transaction_type' => \App\Enums\TransactionTypeEnum::REFUND,
+                'amount' => $refundAmount,
+                'note' => "Hoàn tiền đơn hàng #{$order->id} - Shop chấp nhận khiếu nại",
+                'status' => Transaction::$STATUS_SUCCESS,
+            ]);
+            
+            // 5. Dispatch event
+            \App\Events\WalletTransactionCreatedEvent::dispatch($transaction);
+            
+            // 6. Cập nhật trạng thái đơn hàng
+            $order->update([
+                'status' => OrderStatusEnum::REFUNDED,
+            ]);
+            
+            // 7. Cập nhật lại số lượng bán và kho hàng sản phẩm
+            $product = $order->product;
+            if ($product) {
+                $product->sold = max(0, $product->sold - $order->quantity);
+                $product->stock += $order->quantity;
+                $product->save();
+                
+                Log::info("Product #{$product->id} stock updated after seller refund", [
+                    'stock' => $product->stock,
+                    'sold' => $product->sold,
+                ]);
+            }
+            
+            DB::commit();
+            
+            Log::info("Seller completed ticket refund successfully", [
+                'ticket_id' => $ticket->id,
+                'order_id' => $order->id,
+                'seller_id' => $seller->id,
+                'buyer_id' => $buyer->id,
+                'refund_amount' => $refundAmount,
+                'wallet_balance' => $wallet->balance,
+            ]);
+            
+            return redirect()
+                ->back()
+                ->with('success', 'Đã chấp nhận khiếu nại và hoàn tiền ' . number_format($refundAmount, 0, ',', '.') . 'đ cho khách hàng!');
+                
+        } catch (\Exception $e) {
+            DB::rollBack();
+            
+            Log::error('Seller accept complaint failed', [
+                'ticket_id' => $ticket->id,
+                'order_id' => $order->id,
+                'seller_id' => $seller->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            
+            return redirect()
+                ->back()
+                ->with('error', 'Có lỗi xảy ra khi xử lý hoàn tiền: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Yêu cầu Admin hỗ trợ (escalate)
      */
     public function escalate(Request $request, Ticket $ticket)

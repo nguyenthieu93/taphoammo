@@ -9,6 +9,8 @@ use App\Models\Ticket;
 use App\Models\Order;
 use App\Http\Requests\StoreTicketRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 class TicketController extends Controller
@@ -29,6 +31,7 @@ class TicketController extends Controller
     {
         $data = $request->validated();
         $data['user_id'] = auth()->id();
+        $data['status'] = OrderStatusEnum::PENDING;
         
         // Xử lý upload files
         if ($request->hasFile('attachments_file')) {
@@ -82,7 +85,7 @@ class TicketController extends Controller
         Ticket::create($data);
         
         return redirect()
-            ->route('ticket')
+            ->route('user.ticket')
             ->with('success', 'Gửi ticket thành công! Chúng tôi sẽ phản hồi sớm nhất.');
     }
 
@@ -152,11 +155,6 @@ class TicketController extends Controller
                 $orderService = app(OrderCompletionService::class);
                 $orderService->complete($ticket->order);
                 
-                $ticket->addReply(
-                    $user->id,
-                    'system',
-                    '🎉 Đơn hàng đã được tự động hoàn thành do đóng ticket.'
-                );
             }
             
             DB::commit();

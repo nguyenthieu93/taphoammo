@@ -36,6 +36,7 @@ class Product extends Model
     ];
 
     protected $appends = [
+        'name_label',
         'buyer_href',
         'seller_href',
         'status_text',
@@ -88,6 +89,20 @@ class Product extends Model
     public function productItems(): HasMany
     {
         return $this->hasMany(ProductItem::class);
+    }
+    
+    public function getNameLabelAttribute(): string
+    {
+        return $this->name;
+    }
+
+    public function getHrefAttribute(): string
+    {
+        if (auth()->guard('admin')->check()) {
+            return "<a href='" . route('admin.products.show', $this->id) . "'>{$this->name}</a>";
+        }
+        
+        return "<a href='" . route('user.product', $this->id) . "'>{$this->name}</a>";
     }
 
     /**
